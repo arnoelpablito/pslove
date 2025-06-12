@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "800126990958",
+    "project_id": "pslove-b2006",
+    "storage_bucket": "pslove-b2006.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:800126990958:android:eb4d61c33986f5b63b847f",
+        "android_client_info": {
+          "package_name": "com.psl.pslove"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDnNiqAC7iUtrt8yYmg_TQFIFd6ybp6wk0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
