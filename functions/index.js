@@ -1,19 +1,20 @@
-/**
- * Import function triggers from their respective submodules:
- *
- * const {onCall} = require("firebase-functions/v2/https");
- * const {onDocumentWritten} = require("firebase-functions/v2/firestore");
- *
- * See a full list of supported triggers at https://firebase.google.com/docs/functions
- */
+// index.js – version Node 20 / firebase-functions v4.x
 
-const {onRequest} = require("firebase-functions/v2/https");
-const logger = require("firebase-functions/logger");
+const { beforeUserCreated } = require("firebase-functions/v2/identity");
+const functions = require("firebase-functions"); // juste pour les erreurs HTTPS
 
-// Create and deploy your first functions
-// https://firebase.google.com/docs/functions/get-started
+const ALLOWED_DOMAIN = "@psl.eu";
 
-// exports.helloWorld = onRequest((request, response) => {
-//   logger.info("Hello logs!", {structuredData: true});
-//   response.send("Hello from Firebase!");
-// });
+// Bloque toute adresse hors domaine universitaire
+exports.checkUniversityEmail = beforeUserCreated((event) => {
+  const email = (event.data.email || "").toLowerCase();
+
+  if (!email.endsWith(ALLOWED_DOMAIN)) {
+    // ↱  classe d’erreur prise dans firebase-functions
+    throw new functions.https.HttpsError(
+      "invalid-argument",
+      `Seules les adresses ${ALLOWED_DOMAIN} sont autorisées.`
+    );
+  }
+  // rien à retourner : la création est autorisée
+});
