@@ -1,4 +1,4 @@
-package com.example.pslove
+package com.psl.pslove
 
 import io.flutter.embedding.android.FlutterActivity
 
