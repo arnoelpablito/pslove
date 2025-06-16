@@ -1,25 +1,29 @@
-import 'package:equatable/equatable.dart';
+part of 'sign_in_bloc.dart';
 
-abstract class SignInEvent extends Equatable {
+sealed class SignInEvent extends Equatable {
   const SignInEvent();
   @override
-  List<Object?> get props => [];
+  List<Object> get props => [];
 }
 
 class EmailChanged extends SignInEvent {
-  const EmailChanged(this.email);
   final String email;
+  const EmailChanged(this.email);
   @override
-  List<Object?> get props => [email];
+  List<Object> get props => [email];
 }
 
 class PasswordChanged extends SignInEvent {
-  const PasswordChanged(this.password);
   final String password;
+  const PasswordChanged(this.password);
   @override
-  List<Object?> get props => [password];
+  List<Object> get props => [password];
 }
 
 class SignInSubmitted extends SignInEvent {
   const SignInSubmitted();
+}
+
+class SignOutRequested extends SignInEvent {
+  const SignOutRequested();
 }

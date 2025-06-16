@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:pslove/blocs/authentication/authentication_bloc.dart';
 
 import '../../blocs/sign_in/sign_in_bloc.dart';
 import '../../blocs/sign_up/sign_up_bloc.dart';
@@ -48,11 +49,19 @@ class _WelcomeScreenState extends State<WelcomeScreen>
                 controller: _tabs,
                 children: [
                   BlocProvider(
-                    create: (_) => SignInBloc(),
+                    create:
+                        (ctx) => SignInBloc(
+                          userRepository:
+                              ctx.read<AuthenticationBloc>().userRepository,
+                        ),
                     child: SignInScreen(),
                   ),
                   BlocProvider(
-                    create: (_) => SignUpBloc(),
+                    create:
+                        (ctx) => SignUpBloc(
+                          userRepository:
+                              ctx.read<AuthenticationBloc>().userRepository,
+                        ),
                     child: SignUpScreen(),
                   ),
                 ],

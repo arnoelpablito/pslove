@@ -1,73 +1,38 @@
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+import 'package:equatable/equatable.dart';
+import 'package:user_repository/user_repository.dart';
 
-import 'authentication_event.dart';
-import 'authentication_state.dart';
+part 'authentication_event.dart';
+part 'authentication_state.dart';
 
-/// BLoC central pour suivre l’état de connexion Firebase.
-///
-/// ┌────────────────────────────────────────┐
-/// │  UI  ──▶  AuthEvent  ──▶  AuthBloc     │
-/// │        ◀─ AuthState  ◀───             │
-/// └────────────────────────────────────────┘
 class AuthenticationBloc
     extends Bloc<AuthenticationEvent, AuthenticationState> {
-  AuthenticationBloc({FirebaseAuth? firebaseAuth})
-    : _auth = firebaseAuth ?? FirebaseAuth.instance,
-      super(const AuthenticationInitial()) {
-    // Mapping des événements
-    on<AppStarted>(_onAppStarted);
-    on<AuthenticationUserChanged>(_onUserChanged);
-    on<LoggedOut>(_onLoggedOut);
+  final UserRepository userRepository;
+  late final StreamSubscription<MyUser?> _userSubscription;
 
-    // Écoute du stream FirebaseAuth et déclenche un event à chaque changement
-    _authSub = _auth.authStateChanges().listen((user) {
-      add(AuthenticationUserChanged(user?.uid));
+  AuthenticationBloc({required this.userRepository})
+    : super(const AuthenticationState.unknown()) {
+    _userSubscription = userRepository.user.listen((user) {
+      add(AuthenticationUserChanged(user));
+    });
+    on<AuthenticationUserChanged>((event, emit) {
+      print('[AuthBloc] event.user = ${event.user}'); // DEBUG
+      final myUser = event.user; // peut être nul
+
+      if (myUser == null) {
+        emit(const AuthenticationState.unauthenticated());
+      } else {
+        emit(AuthenticationState.authenticated(myUser));
+      }
+      print('[AuthBloc] new state  = $state');
     });
   }
 
-  final FirebaseAuth _auth;
-  late final StreamSubscription<User?> _authSub;
-
-  // ——————————————————— handlers ———————————————————
-  Future<void> _onAppStarted(
-    AppStarted event,
-    Emitter<AuthenticationState> emit,
-  ) async {
-    emit(const AuthenticationLoading());
-    final currentUser = _auth.currentUser;
-    if (currentUser != null) {
-      emit(Authenticated(currentUser.uid));
-    } else {
-      emit(const Unauthenticated());
-    }
-  }
-
-  void _onUserChanged(
-    AuthenticationUserChanged event,
-    Emitter<AuthenticationState> emit,
-  ) {
-    if (event.uid != null) {
-      emit(Authenticated(event.uid!));
-    } else {
-      emit(const Unauthenticated());
-    }
-  }
-
-  Future<void> _onLoggedOut(
-    LoggedOut event,
-    Emitter<AuthenticationState> emit,
-  ) async {
-    await _auth.signOut();
-    emit(const Unauthenticated());
-  }
-
-  // ——————————————————— override ———————————————————
   @override
   Future<void> close() {
-    _authSub.cancel();
+    _userSubscription.cancel();
     return super.close();
   }
 }

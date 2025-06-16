@@ -1,34 +1,16 @@
-import 'package:equatable/equatable.dart';
+part of 'sign_up_bloc.dart';
 
-class SignUpState extends Equatable {
-  const SignUpState({
-    this.email = '',
-    this.password = '',
-    this.status = SignUpStatus.initial,
-    this.errorMessage,
-  });
-
-  final String email;
-  final String password;
-  final SignUpStatus status;
-  final String? errorMessage;
-
-  SignUpState copyWith({
-    String? email,
-    String? password,
-    SignUpStatus? status,
-    String? errorMessage,
-  }) {
-    return SignUpState(
-      email: email ?? this.email,
-      password: password ?? this.password,
-      status: status ?? this.status,
-      errorMessage: errorMessage,
-    );
-  }
+sealed class SignUpState extends Equatable {
+  const SignUpState();
 
   @override
-  List<Object?> get props => [email, password, status, errorMessage];
+  List<Object> get props => [];
 }
 
-enum SignUpStatus { initial, submitting, success, failure }
+final class SignUpInitial extends SignUpState {}
+
+class SignUpSuccess extends SignUpState {}
+
+class SignUpFailure extends SignUpState {}
+
+class SignUpProcess extends SignUpState {}

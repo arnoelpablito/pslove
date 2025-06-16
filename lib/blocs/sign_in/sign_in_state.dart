@@ -1,4 +1,6 @@
-import 'package:equatable/equatable.dart';
+part of 'sign_in_bloc.dart';
+
+enum SignInStatus { initial, submitting, success, failure }
 
 class SignInState extends Equatable {
   const SignInState({
@@ -30,5 +32,3 @@ class SignInState extends Equatable {
   @override
   List<Object?> get props => [email, password, status, errorMessage];
 }
-
-enum SignInStatus { initial, submitting, success, failure }

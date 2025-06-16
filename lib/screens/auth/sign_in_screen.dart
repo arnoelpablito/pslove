@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../blocs/sign_in/sign_in_bloc.dart';
-import '../../blocs/sign_in/sign_in_event.dart';
-import '../../blocs/sign_in/sign_in_state.dart';
 import '../../components/my_text_field.dart';
 
 class SignInScreen extends StatelessWidget {
