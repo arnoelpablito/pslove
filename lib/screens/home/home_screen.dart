@@ -1,11 +1,10 @@
-import 'dart:developer';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:swipe_cards/draggable_card.dart';
-import 'package:swipe_cards/swipe_cards.dart';
+import 'package:flutter_card_swiper/flutter_card_swiper.dart';
+import 'package:pslove/components/psl_top_bar.dart';
 
-import 'other_profile_details_screen.dart';
-
+/// ---------------------------------------------------------------------------
+/// Home screen (swipe page) – style global + drawer + top-bar personnalisée.
+/// ---------------------------------------------------------------------------
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
@@ -14,407 +13,290 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final _controller = PageController(initialPage: 0);
-
-  int numberPhotos = 4;
-  int currentPhoto = 0;
-  late MatchEngine _matchEngine;
-
-  List<SwipeItem> items = [
-    SwipeItem(
-      content: "Liz",
-      likeAction: () {
-        log("Like");
-      },
-      nopeAction: () {
-        log("Nope");
-      },
-      superlikeAction: () {
-        log("Superlike");
-      },
-      onSlideUpdate: (SlideRegion? region) async {
-        log("Region $region");
-      },
+  /* ──────────────────────────────────────────────────────────────
+     Données de démo – remplace par ton Repository plus tard
+  ────────────────────────────────────────────────────────────── */
+  final List<_Profile> _profiles = const [
+    _Profile(
+      name: 'Alice',
+      age: 27,
+      university: 'Sorbonne Université',
+      bio: 'Aime la randonnée et le café de spécialité.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=800',
     ),
-    SwipeItem(
-      content: "Liz",
-      likeAction: () {
-        log("Like");
-      },
-      nopeAction: () {
-        log("Nope");
-      },
-      superlikeAction: () {
-        log("Superlike");
-      },
-      onSlideUpdate: (SlideRegion? region) async {
-        log("Region $region");
-      },
+    _Profile(
+      name: 'Bob',
+      age: 30,
+      university: 'Université de Montréal',
+      bio: 'Guitariste, fan de rock indé et de road-trips.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=800',
     ),
-    SwipeItem(
-      content: "Liz",
-      likeAction: () {
-        log("Like");
-      },
-      nopeAction: () {
-        log("Nope");
-      },
-      superlikeAction: () {
-        log("Superlike");
-      },
-      onSlideUpdate: (SlideRegion? region) async {
-        log("Region $region");
-      },
+    _Profile(
+      name: 'Clara',
+      age: 25,
+      university: 'PoliMi',
+      bio: 'Designer UX, adore la photographie argentique.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800',
+    ),
+    _Profile(
+      name: 'Daniel',
+      age: 28,
+      university: 'EPFL',
+      bio: 'Coureur de trail et passionné de cuisine asiatique.',
+      imageUrl:
+          'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=800',
     ),
   ];
 
-  @override
-  void initState() {
-    _matchEngine = MatchEngine(swipeItems: items);
-    super.initState();
-  }
+  // Controller pour CardSwiper (swipe programmatique).
+  final CardSwiperController _controller = CardSwiperController();
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
+  // Pour contrôler le Drawer depuis `PslTopBar` (icône settings).
+  final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+
+  // Index courant dans la pile (pour la bio).
+  int _currentIndex = 0;
+
+  /* ───────────  palette réutilisée ─────────── */
+  static const Color _iconColor = Color(0xFF1D4596);
+  static const Color _heartColor = Color(0xFFCB2626);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
-        elevation: 0,
-        title: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Image.asset("assets/tinder_logo.png", scale: 18),
-            Text(
-              'tinder',
-              style: TextStyle(
-                color: Theme.of(context).colorScheme.primary,
-                fontWeight: FontWeight.bold,
-                fontSize: 22,
-              ),
-            ),
-          ],
-        ),
+      key: _scaffoldKey,
+
+      // ---------------------------------------------------------------------
+      //                       TOP-BAR PERSONNALISÉE
+      // ---------------------------------------------------------------------
+      appBar: PslTopBar(
+        onSettings: () => _scaffoldKey.currentState?.openDrawer(),
       ),
-      body: SwipeCards(
-        matchEngine: _matchEngine,
-        upSwipeAllowed: true,
-        onStackFinished: () {},
-        itemBuilder: (context, i) {
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(10, 0, 10, 20),
-            child: SizedBox(
-              width: MediaQuery.of(context).size.width,
-              height: MediaQuery.of(context).size.height,
-              child: Hero(
-                tag: "imageTag$i",
-                child: Stack(
+
+      // ---------------------------------------------------------------------
+      //                               DRAWER
+      // ---------------------------------------------------------------------
+      drawer: PslTopBar.defaultDrawer(),
+
+      // ---------------------------------------------------------------------
+      //                                BODY
+      // ---------------------------------------------------------------------
+      body: Column(
+        children: [
+          Expanded(
+            child: CardSwiper(
+              controller: _controller,
+              cardsCount: _profiles.length,
+              numberOfCardsDisplayed: 3,
+              isLoop: false,
+              allowedSwipeDirection: const AllowedSwipeDirection.only(
+                left: true,
+                right: true,
+                down: true,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
+              cardBuilder:
+                  (ctx, i, h, v) => _ProfileCard(profile: _profiles[i]),
+              onSwipe: (prev, curr, dir) {
+                _currentIndex = curr ?? (_currentIndex + 1) % _profiles.length;
+                return true;
+              },
+            ),
+          ),
+          // zone d’actions (tap → bio)
+          GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onVerticalDragEnd: (d) {
+              if (d.primaryVelocity != null && d.primaryVelocity! < -200) {
+                _showBioSheet(context, _profiles[_currentIndex]);
+              }
+            },
+            child: Column(
+              children: [
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        image: const DecorationImage(
-                          fit: BoxFit.cover,
-                          image: AssetImage("assets/girl.png"),
-                        ),
-                      ),
+                    _ActionButton(
+                      icon: Icons.close,
+                      color: _iconColor,
+                      onPressed:
+                          () => _controller.swipe(CardSwiperDirection.left),
                     ),
-                    Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(10),
-                        gradient: const LinearGradient(
-                          begin: Alignment.bottomCenter,
-                          end: Alignment.center,
-                          colors: [Colors.black, Colors.transparent],
-                        ),
-                      ),
+                    const SizedBox(width: 32),
+                    _ActionButton(
+                      icon: Icons.mail,
+                      color: _iconColor,
+                      onPressed:
+                          () => debugPrint(
+                            'Message ${_profiles[_currentIndex].name}',
+                          ),
                     ),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              if (currentPhoto != 0) {
-                                setState(() {
-                                  currentPhoto = currentPhoto - 1;
-                                });
-                              }
-                            },
-                            child: Container(color: Colors.transparent),
-                          ),
-                        ),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              if (currentPhoto < (numberPhotos - 1)) {
-                                setState(() {
-                                  currentPhoto = currentPhoto + 1;
-                                });
-                              }
-                            },
-                            child: Container(color: Colors.transparent),
-                          ),
-                        ),
-                      ],
-                    ),
-                    Align(
-                      alignment: Alignment.topCenter,
-                      child: Padding(
-                        padding: const EdgeInsets.only(top: 6.0),
-                        child: SizedBox(
-                          width: MediaQuery.of(context).size.width - 20,
-                          height: 6,
-                          child: ListView.builder(
-                            physics: const NeverScrollableScrollPhysics(),
-                            itemCount: numberPhotos,
-                            scrollDirection: Axis.horizontal,
-                            itemBuilder: (context, int i) {
-                              return Padding(
-                                padding: const EdgeInsets.only(left: 8.0),
-                                child: Container(
-                                  width:
-                                      ((MediaQuery.of(context).size.width -
-                                              (20 + ((numberPhotos + 1) * 8))) /
-                                          numberPhotos),
-                                  decoration: BoxDecoration(
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 0.5,
-                                    ),
-                                    color:
-                                        currentPhoto == i
-                                            ? Colors.white
-                                            : Theme.of(context)
-                                                .colorScheme
-                                                .secondary
-                                                .withOpacity(0.5),
-                                  ),
-                                ),
-                              );
-                            },
-                          ),
-                        ),
-                      ),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Material(
-                            color: Colors.transparent,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Row(
-                                  children: [
-                                    Text(
-                                      items[i].content,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 25,
-                                      ),
-                                    ),
-                                    const SizedBox(width: 5),
-                                    const Text(
-                                      "25",
-                                      style: TextStyle(
-                                        color: Colors.white,
-                                        fontWeight: FontWeight.w400,
-                                        fontSize: 25,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                IconButton(
-                                  onPressed: () {
-                                    Navigator.of(context).push(
-                                      MaterialPageRoute(
-                                        builder:
-                                            (_) => OtherProfileDetailsScreen(i),
-                                      ),
-                                    );
-                                  },
-                                  icon: const Icon(
-                                    CupertinoIcons.info_circle_fill,
-                                    color: Colors.white,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 10),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                            children: [
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () {},
-                                  splashColor: Colors.orange,
-                                  borderRadius: BorderRadius.circular(100),
-                                  child: Container(
-                                    width: 50,
-                                    height: 50,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.orange),
-                                    ),
-                                    child: Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(8.0),
-                                        child: Image.asset(
-                                          'assets/icons/back.png',
-                                          color: Colors.yellow,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  splashColor: Colors.red,
-                                  borderRadius: BorderRadius.circular(100),
-                                  onTap: () {
-                                    _matchEngine.currentItem!.nope();
-                                  },
-                                  child: Container(
-                                    height: 60,
-                                    width: 60,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.red),
-                                    ),
-                                    child: Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(12.0),
-                                        child: Image.asset(
-                                          'assets/icons/clear.png',
-                                          color:
-                                              Theme.of(
-                                                context,
-                                              ).colorScheme.primary,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  splashColor: Colors.lightBlue,
-                                  borderRadius: BorderRadius.circular(100),
-                                  onTap: () {
-                                    _matchEngine.currentItem!.superLike();
-                                  },
-                                  child: Container(
-                                    height: 50,
-                                    width: 50,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.lightBlue,
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(8.0),
-                                        child: Image.asset(
-                                          'assets/icons/star.png',
-                                          color: Colors.lightBlueAccent,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () {
-                                    _matchEngine.currentItem!.like();
-                                  },
-                                  splashColor: Colors.greenAccent,
-                                  borderRadius: BorderRadius.circular(100),
-                                  child: Container(
-                                    height: 60,
-                                    width: 60,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: Colors.greenAccent,
-                                      ),
-                                    ),
-                                    child: Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(10.0),
-                                        child: Image.asset(
-                                          'assets/icons/heart.png',
-                                          color: Colors.greenAccent,
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                              Material(
-                                color: Colors.transparent,
-                                child: InkWell(
-                                  onTap: () {},
-                                  splashColor: Colors.purple,
-                                  borderRadius: BorderRadius.circular(100),
-                                  child: Container(
-                                    height: 50,
-                                    width: 50,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      border: Border.all(color: Colors.purple),
-                                    ),
-                                    child: Center(
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(8.0),
-                                        child: Image.asset(
-                                          'assets/icons/light.png',
-                                          color: const Color.fromRGBO(
-                                            183,
-                                            71,
-                                            203,
-                                            1,
-                                          ),
-                                          fit: BoxFit.cover,
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                    const SizedBox(width: 32),
+                    _ActionButton(
+                      icon: Icons.favorite,
+                      color: _heartColor,
+                      onPressed:
+                          () => _controller.swipe(CardSwiperDirection.right),
                     ),
                   ],
                 ),
+                const SizedBox(height: 24),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /* ------------------------------------------------------------
+   *                     BIO BOTTOM-SHEET
+   * ------------------------------------------------------------ */
+  void _showBioSheet(BuildContext ctx, _Profile p) {
+    showModalBottomSheet(
+      context: ctx,
+      isScrollControlled: true,
+      backgroundColor: Theme.of(ctx).colorScheme.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder:
+          (_) => DraggableScrollableSheet(
+            expand: false,
+            maxChildSize: .9,
+            initialChildSize: .6,
+            minChildSize: .4,
+            builder:
+                (_, c) => SingleChildScrollView(
+                  controller: c,
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Center(
+                        child: Container(
+                          width: 40,
+                          height: 4,
+                          margin: const EdgeInsets.only(bottom: 16),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade400,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${p.name}, ${p.age}',
+                        style: Theme.of(ctx).textTheme.headlineMedium,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        p.university,
+                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
+                          color: Colors.grey[600],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Text(p.bio, style: Theme.of(ctx).textTheme.bodyLarge),
+                    ],
+                  ),
+                ),
+          ),
+    );
+  }
+}
+
+/* ==========================================================================
+ *  Small helper widgets / models
+ * =========================================================================*/
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({
+    required this.icon,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return CircleAvatar(
+      radius: 28,
+      backgroundColor: const Color(0xFFCFE6F7),
+      child: IconButton(
+        icon: Icon(icon, size: 32, color: color),
+        onPressed: onPressed,
+      ),
+    );
+  }
+}
+
+class _Profile {
+  final String name;
+  final int age;
+  final String university;
+  final String bio;
+  final String imageUrl;
+  const _Profile({
+    required this.name,
+    required this.age,
+    required this.university,
+    required this.bio,
+    required this.imageUrl,
+  });
+}
+
+class _ProfileCard extends StatelessWidget {
+  const _ProfileCard({required this.profile});
+
+  final _Profile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(24),
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          Image.network(profile.imageUrl, fit: BoxFit.cover),
+          Container(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Colors.transparent, Colors.black87],
               ),
             ),
-          );
-        },
+          ),
+          Positioned(
+            left: 16,
+            bottom: 24,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${profile.name}, ${profile.age}',
+                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                    color: Colors.white,
+                    shadows: const [Shadow(blurRadius: 4)],
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  profile.university,
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium!.copyWith(color: Colors.white70),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

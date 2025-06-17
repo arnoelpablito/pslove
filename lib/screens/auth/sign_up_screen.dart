@@ -61,11 +61,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   prefixIcon: const Icon(CupertinoIcons.mail_solid),
                   validator: (val) {
                     if (val!.isEmpty) {
-                      return 'Please fill in this field';
+                      return 'Merci de remplir ce champ';
                     } else if (!RegExp(
                       r'^[\w-\.]+@([\w-]+.)+[\w-]{2,4}$',
                     ).hasMatch(val)) {
-                      return 'Please enter a valid email';
+                      return 'Merci de saisir un email valide';
                     }
                     return null;
                   },
@@ -76,7 +76,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 width: MediaQuery.of(context).size.width * 0.9,
                 child: MyTextField(
                   controller: passwordController,
-                  hintText: 'Password',
+                  hintText: 'Mot de passe',
                   obscureText: obscurePassword,
                   keyboardType: TextInputType.visiblePassword,
                   prefixIcon: const Icon(CupertinoIcons.lock_fill),
@@ -145,11 +145,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   ),
                   validator: (val) {
                     if (val!.isEmpty) {
-                      return 'Please fill in this field';
+                      return 'Merci de remplir ce champ';
                     } else if (!RegExp(
                       r'^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[!@#\$&*~`)\%\-(_+=;:,.<>/?"[{\]}\|^]).{8,}$',
                     ).hasMatch(val)) {
-                      return 'Please enter a valid password';
+                      return 'Merci de saisir un mot de passe valide';
                     }
                     return null;
                   },
@@ -164,7 +164,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "⚈  1 uppercase",
+                        "⚈  1 majuscule",
                         style: TextStyle(
                           color:
                               containsUpperCase
@@ -173,7 +173,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         ),
                       ),
                       Text(
-                        "⚈  1 lowercase",
+                        "⚈  1 minuscule",
                         style: TextStyle(
                           color:
                               containsLowerCase
@@ -182,7 +182,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         ),
                       ),
                       Text(
-                        "⚈  1 number",
+                        "⚈  1 numéro",
                         style: TextStyle(
                           color:
                               containsNumber
@@ -196,7 +196,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        "⚈  1 special character",
+                        "⚈  1 caractère spécial",
                         style: TextStyle(
                           color:
                               containsSpecialChar
@@ -205,7 +205,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         ),
                       ),
                       Text(
-                        "⚈  8 minimum character",
+                        "⚈  8 caractères minimum",
                         style: TextStyle(
                           color:
                               contains8Length
@@ -222,15 +222,15 @@ class _SignUpScreenState extends State<SignUpScreen> {
                 width: MediaQuery.of(context).size.width * 0.9,
                 child: MyTextField(
                   controller: nameController,
-                  hintText: 'Name',
+                  hintText: 'Nom',
                   obscureText: false,
                   keyboardType: TextInputType.name,
                   prefixIcon: const Icon(CupertinoIcons.person_fill),
                   validator: (val) {
                     if (val!.isEmpty) {
-                      return 'Please fill in this field';
+                      return 'Merci de remplir ce champ';
                     } else if (val.length > 30) {
-                      return 'Name too long';
+                      return 'Nom trop long';
                     }
                     return null;
                   },
@@ -247,9 +247,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                   prefixIcon: const Icon(CupertinoIcons.checkmark_seal_fill),
                   validator: (val) {
                     if (val!.isEmpty) {
-                      return 'Please fill in this field';
+                      return 'Merci de remplir ce champ';
                     } else if (val.length > 30) {
-                      return 'Age too long';
+                      return 'Age trop long';
                     }
                     return null;
                   },
@@ -289,7 +289,7 @@ class _SignUpScreenState extends State<SignUpScreen> {
                           vertical: 5,
                         ),
                         child: Text(
-                          'Sign Up',
+                          'S\'inscrire',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: Colors.white,

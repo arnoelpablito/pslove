@@ -6,7 +6,7 @@ import 'blocs/authentication/authentication_bloc.dart';
 import 'blocs/setup_data_bloc/setup_data_bloc.dart'; // <-- IMPORT AJOUTÉ
 import 'components/persistent_nav.dart';
 import 'screens/auth/welcome_screen.dart';
-import 'screens/profile/complete_profile_screen.dart';
+import 'screens/profile/profile_screen.dart';
 import 'package:geolocator/geolocator.dart';
 
 class MyAppView extends StatelessWidget {
@@ -21,7 +21,7 @@ class MyAppView extends StatelessWidget {
         colorScheme: ColorScheme.light(
           surface: Colors.grey.shade200,
           onSurface: Colors.black,
-          primary: const Color(0xFFFe3c72),
+          primary: const Color(0xFF1D4596),
           onPrimary: Colors.black,
           secondary: const Color(0xFF424242),
           onSecondary: Colors.white,
@@ -44,7 +44,7 @@ class MyAppView extends StatelessWidget {
                     (_) => SetupDataBloc(
                       context.read<AuthenticationBloc>().userRepository,
                     ),
-                child: CompleteProfileScreen(initialUser: user),
+                child: ProfileScreen(),
               );
             }
             // -------------- home ------------------

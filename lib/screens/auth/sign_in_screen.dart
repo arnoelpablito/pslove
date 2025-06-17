@@ -19,7 +19,7 @@ class SignInScreen extends StatelessWidget {
         listener: (ctx, state) {
           if (state.status == SignInStatus.failure) {
             ScaffoldMessenger.of(ctx).showSnackBar(
-              SnackBar(content: Text(state.errorMessage ?? 'Unknown error')),
+              SnackBar(content: Text(state.errorMessage ?? 'Erreur Inconnue')),
             );
           }
         },
@@ -35,7 +35,7 @@ class SignInScreen extends StatelessWidget {
                 keyboardType: TextInputType.emailAddress,
                 validator:
                     (v) =>
-                        v != null && v.contains('@') ? null : 'Invalid email',
+                        v != null && v.contains('@') ? null : 'Email invalide',
                 onChanged:
                     (v) =>
                         context.read<SignInBloc>().add(EmailChanged(v ?? '')),
@@ -43,11 +43,14 @@ class SignInScreen extends StatelessWidget {
               const SizedBox(height: 12),
               MyTextField(
                 controller: _pass,
-                hintText: 'Password',
+                hintText: 'Mot de passe',
                 obscureText: true,
                 keyboardType: TextInputType.visiblePassword,
                 validator:
-                    (v) => (v != null && v.length >= 6) ? null : 'Min 6 chars',
+                    (v) =>
+                        (v != null && v.length >= 6)
+                            ? null
+                            : 'Minimum 6 caractères',
                 onChanged:
                     (v) => context.read<SignInBloc>().add(
                       PasswordChanged(v ?? ''),
@@ -64,7 +67,7 @@ class SignInScreen extends StatelessWidget {
                             ctx.read<SignInBloc>().add(const SignInSubmitted());
                           }
                         },
-                        child: const Text('Sign in'),
+                        child: const Text('Se connecter'),
                       );
                 },
               ),

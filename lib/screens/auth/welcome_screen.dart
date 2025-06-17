@@ -42,7 +42,7 @@ class _WelcomeScreenState extends State<WelcomeScreen>
               controller: _tabs,
               labelColor: Theme.of(context).colorScheme.primary,
               unselectedLabelColor: Theme.of(context).hintColor,
-              tabs: const [Tab(text: 'Sign In'), Tab(text: 'Sign Up')],
+              tabs: const [Tab(text: 'Se connecter'), Tab(text: 'S\'inscrire')],
             ),
             Expanded(
               child: TabBarView(
