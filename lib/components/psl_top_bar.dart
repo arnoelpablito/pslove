@@ -2,6 +2,8 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../screens/messages/messages.dart';
+
 /// Barre du haut (logo + actions).
 ///
 /// ┌  settings  ───────  PSL❤VE  ───────  mail  ┐
@@ -125,7 +127,13 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
                     size: 28,
                     color: iconColor,
                   ),
-                  onPressed: onMail,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const MessagesPage(),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(width: 16),
               ] else
