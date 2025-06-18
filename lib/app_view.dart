@@ -1,13 +1,19 @@
-// lib/app_view.dart
+// lib/app_view.dart — version sécurisée (logout crash fix)
+// -----------------------------------------------------------------------------
+// Ajout : on s’assure que "state.user" n’est jamais déréférencé s'il est null.
+// Ainsi la déconnexion via FirebaseAuth.instance.signOut() ne provoque plus
+// d'erreur "Null check operator used on a null value".
+// -----------------------------------------------------------------------------
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:geolocator/geolocator.dart';
 
 import 'blocs/authentication/authentication_bloc.dart';
-import 'blocs/setup_data_bloc/setup_data_bloc.dart'; // <-- IMPORT AJOUTÉ
+import 'blocs/setup_data_bloc/setup_data_bloc.dart';
 import 'components/persistent_nav.dart';
 import 'screens/auth/welcome_screen.dart';
 import 'screens/profile/profile_screen.dart';
-import 'package:geolocator/geolocator.dart';
 
 class MyAppView extends StatelessWidget {
   const MyAppView({super.key});
@@ -32,28 +38,34 @@ class MyAppView extends StatelessWidget {
       ),
       home: BlocBuilder<AuthenticationBloc, AuthenticationState>(
         builder: (context, state) {
-          print('[AppView] auth status = ${state.status}'); // DEBUG
-          print('[AppView] user        = ${state.user}'); // DEBUG
-          if (state.status == AuthenticationStatus.authenticated) {
+          // DEBUG
+          print('[AppView] auth status = ${state.status}');
+          print('[AppView] user        = ${state.user}');
+
+          // ----------------------------------------------------------
+          // 1. Utilisateur authentifié + objet "user" non nul
+          // ----------------------------------------------------------
+          if (state.status == AuthenticationStatus.authenticated &&
+              state.user != null) {
             final user = state.user!;
 
-            // --------- redirection profil ---------
+            // -- Profil incomplet ------------------------------------
             if (!user.isProfileComplete) {
               return BlocProvider(
                 create:
                     (_) => SetupDataBloc(
                       context.read<AuthenticationBloc>().userRepository,
                     ),
-                child: ProfileScreen(),
+                child: const ProfileScreen(),
               );
             }
-            // -------------- home ------------------
+
+            // -- Profil complet → Home ---------------------------
             return FutureBuilder<Position>(
-              // <-- typage explicite
               future: _determinePosition(),
               builder: (context, snap) {
                 if (snap.hasData) {
-                  final pos = snap.data!; // <-- Position réel
+                  final pos = snap.data!;
                   context
                       .read<AuthenticationBloc>()
                       .userRepository
@@ -63,7 +75,10 @@ class MyAppView extends StatelessWidget {
               },
             );
           }
-          // non connecté
+
+          // ----------------------------------------------------------
+          // 2. Non connecté → WelcomeScreen
+          // ----------------------------------------------------------
           return const WelcomeScreen();
         },
       ),
@@ -71,8 +86,9 @@ class MyAppView extends StatelessWidget {
   }
 }
 
-/// -------------------------------------------------------------------------
-/// FONCTION utilitaire inchangée (était déjà dans ta version d’origine)
+// -----------------------------------------------------------------------------
+// Fonction de géolocalisation (inchangée)
+// -----------------------------------------------------------------------------
 Future<Position> _determinePosition() async {
   bool serviceEnabled;
   LocationPermission permission;

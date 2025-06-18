@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+
 import 'package:pslove/components/psl_top_bar.dart';
+import 'package:user_repository/user_repository.dart';
+import 'package:pslove/blocs/likes/like_bloc.dart';
+import 'package:pslove/blocs/authentication/authentication_bloc.dart';
 
 /// ---------------------------------------------------------------------------
-/// Home screen (swipe page) – style global + drawer + top-bar personnalisée.
+/// Home screen – flux temps réel des autres utilisateurs + swipe « like / skip »
 /// ---------------------------------------------------------------------------
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -13,212 +19,138 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  /* ──────────────────────────────────────────────────────────────
-     Données de démo – remplace par ton Repository plus tard
-  ────────────────────────────────────────────────────────────── */
-  final List<_Profile> _profiles = const [
-    _Profile(
-      name: 'Alice',
-      age: 27,
-      university: 'Sorbonne Université',
-      bio: 'Aime la randonnée et le café de spécialité.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1502685104226-ee32379fefbe?w=800',
-    ),
-    _Profile(
-      name: 'Bob',
-      age: 30,
-      university: 'Université de Montréal',
-      bio: 'Guitariste, fan de rock indé et de road-trips.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1529626455594-4ff0802cfb7e?w=800',
-    ),
-    _Profile(
-      name: 'Clara',
-      age: 25,
-      university: 'PoliMi',
-      bio: 'Designer UX, adore la photographie argentique.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=800',
-    ),
-    _Profile(
-      name: 'Daniel',
-      age: 28,
-      university: 'EPFL',
-      bio: 'Coureur de trail et passionné de cuisine asiatique.',
-      imageUrl:
-          'https://images.unsplash.com/photo-1508214751196-bcfd4ca60f91?w=800',
-    ),
-  ];
-
-  // Controller pour CardSwiper (swipe programmatique).
   final CardSwiperController _controller = CardSwiperController();
-
-  // Pour contrôler le Drawer depuis `PslTopBar` (icône settings).
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
-  // Index courant dans la pile (pour la bio).
-  int _currentIndex = 0;
-
-  /* ───────────  palette réutilisée ─────────── */
   static const Color _iconColor = Color(0xFF1D4596);
   static const Color _heartColor = Color(0xFFCB2626);
 
   @override
   Widget build(BuildContext context) {
+    // Récupérer l'utilisateur connecté (sécurisé)
+    final me = context.select<AuthenticationBloc, MyUser?>(
+      (bloc) => bloc.state.user,
+    );
+    if (me == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
     return Scaffold(
       key: _scaffoldKey,
-
-      // ---------------------------------------------------------------------
-      //                       TOP-BAR PERSONNALISÉE
-      // ---------------------------------------------------------------------
       appBar: PslTopBar(
         onSettings: () => _scaffoldKey.currentState?.openDrawer(),
       ),
-
-      // ---------------------------------------------------------------------
-      //                               DRAWER
-      // ---------------------------------------------------------------------
-      drawer: PslTopBar.defaultDrawer(),
-
-      // ---------------------------------------------------------------------
-      //                                BODY
-      // ---------------------------------------------------------------------
-      body: Column(
-        children: [
-          Expanded(
-            child: CardSwiper(
-              controller: _controller,
-              cardsCount: _profiles.length,
-              numberOfCardsDisplayed: 3,
-              isLoop: false,
-              allowedSwipeDirection: const AllowedSwipeDirection.only(
-                left: true,
-                right: true,
-                down: true,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
-              cardBuilder:
-                  (ctx, i, h, v) => _ProfileCard(profile: _profiles[i]),
-              onSwipe: (prev, curr, dir) {
-                _currentIndex = curr ?? (_currentIndex + 1) % _profiles.length;
-                return true;
-              },
+      drawer: PslTopBar.defaultDrawer(context),
+      body: StreamBuilder<List<MyUser>>(
+        // écoute en temps réel des autres profils
+        stream: FirebaseFirestore.instance
+            .collection('users')
+            .snapshots()
+            .map(
+              (q) =>
+                  q.docs
+                      .where((d) => d.id != me.userId) // exclut moi-même
+                      .map(
+                        (d) => MyUser.fromEntity(
+                          MyUserEntity.fromDocument(d.data()),
+                        ),
+                      )
+                      .toList(),
             ),
-          ),
-          // zone d’actions (tap → bio)
-          GestureDetector(
-            behavior: HitTestBehavior.opaque,
-            onVerticalDragEnd: (d) {
-              if (d.primaryVelocity != null && d.primaryVelocity! < -200) {
-                _showBioSheet(context, _profiles[_currentIndex]);
-              }
-            },
-            child: Column(
-              children: [
-                const SizedBox(height: 12),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    _ActionButton(
-                      icon: Icons.close,
-                      color: _iconColor,
-                      onPressed:
-                          () => _controller.swipe(CardSwiperDirection.left),
-                    ),
-                    const SizedBox(width: 32),
-                    _ActionButton(
-                      icon: Icons.mail,
-                      color: _iconColor,
-                      onPressed:
-                          () => debugPrint(
-                            'Message ${_profiles[_currentIndex].name}',
-                          ),
-                    ),
-                    const SizedBox(width: 32),
-                    _ActionButton(
-                      icon: Icons.favorite,
-                      color: _heartColor,
-                      onPressed:
-                          () => _controller.swipe(CardSwiperDirection.right),
-                    ),
-                  ],
+        builder: (ctx, snap) {
+          if (!snap.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final users = snap.data!;
+          if (users.isEmpty) {
+            return const Center(
+              child: Text('Aucun utilisateur pour le moment'),
+            );
+          }
+
+          return Column(
+            children: [
+              Expanded(
+                child: CardSwiper(
+                  controller: _controller,
+                  cardsCount: users.length,
+                  numberOfCardsDisplayed: 3,
+                  isLoop: true,
+                  allowedSwipeDirection: const AllowedSwipeDirection.only(
+                    left: true,
+                    right: true,
+                    down: true,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 40,
+                  ),
+                  cardBuilder: (ctx, i, _, __) => _UserCard(user: users[i]),
+                  onSwipe: (prev, curr, dir) {
+                    if (dir == CardSwiperDirection.right && prev != null) {
+                      context.read<LikeBloc>().add(
+                        SendLikePressed(users[prev].userId),
+                      );
+                    }
+                    return true;
+                  },
                 ),
-                const SizedBox(height: 24),
-              ],
-            ),
+              ),
+              _ActionsRow(controller: _controller),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/* --------------------------------------------------------------------------
+ *  Widgets auxiliaires
+ * ------------------------------------------------------------------------*/
+class _ActionsRow extends StatelessWidget {
+  const _ActionsRow({required this.controller});
+  final CardSwiperController controller;
+
+  static const Color _iconColor = Color(0xFF1D4596);
+  static const Color _heartColor = Color(0xFFCB2626);
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24, top: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          _ActionButton(
+            icon: Icons.close,
+            color: _iconColor,
+            onPressed: () => controller.swipe(CardSwiperDirection.left),
+          ),
+          const SizedBox(width: 32),
+          _ActionButton(
+            icon: Icons.mail,
+            color: _iconColor,
+            onPressed: () {}, // sera activé une fois like accepté
+          ),
+          const SizedBox(width: 32),
+          _ActionButton(
+            icon: Icons.favorite,
+            color: _heartColor,
+            onPressed: () => controller.swipe(CardSwiperDirection.right),
           ),
         ],
       ),
     );
   }
-
-  /* ------------------------------------------------------------
-   *                     BIO BOTTOM-SHEET
-   * ------------------------------------------------------------ */
-  void _showBioSheet(BuildContext ctx, _Profile p) {
-    showModalBottomSheet(
-      context: ctx,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(ctx).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder:
-          (_) => DraggableScrollableSheet(
-            expand: false,
-            maxChildSize: .9,
-            initialChildSize: .6,
-            minChildSize: .4,
-            builder:
-                (_, c) => SingleChildScrollView(
-                  controller: c,
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Center(
-                        child: Container(
-                          width: 40,
-                          height: 4,
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: Colors.grey.shade400,
-                            borderRadius: BorderRadius.circular(2),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '${p.name}, ${p.age}',
-                        style: Theme.of(ctx).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        p.university,
-                        style: Theme.of(ctx).textTheme.bodyMedium?.copyWith(
-                          color: Colors.grey[600],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      Text(p.bio, style: Theme.of(ctx).textTheme.bodyLarge),
-                    ],
-                  ),
-                ),
-          ),
-    );
-  }
 }
 
-/* ==========================================================================
- *  Small helper widgets / models
- * =========================================================================*/
 class _ActionButton extends StatelessWidget {
   const _ActionButton({
     required this.icon,
     required this.color,
     required this.onPressed,
   });
-
   final IconData icon;
   final Color color;
   final VoidCallback onPressed;
@@ -236,34 +168,23 @@ class _ActionButton extends StatelessWidget {
   }
 }
 
-class _Profile {
-  final String name;
-  final int age;
-  final String university;
-  final String bio;
-  final String imageUrl;
-  const _Profile({
-    required this.name,
-    required this.age,
-    required this.university,
-    required this.bio,
-    required this.imageUrl,
-  });
-}
-
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({required this.profile});
-
-  final _Profile profile;
+class _UserCard extends StatelessWidget {
+  const _UserCard({required this.user});
+  final MyUser user;
 
   @override
   Widget build(BuildContext context) {
+    final imageUrl =
+        user.pictures.isNotEmpty
+            ? user.pictures.first as String
+            : 'https://placehold.co/600x800?text=No+Image';
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(24),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          Image.network(profile.imageUrl, fit: BoxFit.cover),
+          Image.network(imageUrl, fit: BoxFit.cover),
           Container(
             decoration: const BoxDecoration(
               gradient: LinearGradient(
@@ -280,18 +201,18 @@ class _ProfileCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${profile.name}, ${profile.age}',
-                  style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                  '${user.name}, ${user.age}',
+                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                     color: Colors.white,
                     shadows: const [Shadow(blurRadius: 4)],
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  profile.university,
+                  user.location['city'] ?? '',
                   style: Theme.of(
                     context,
-                  ).textTheme.bodyMedium!.copyWith(color: Colors.white70),
+                  ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
                 ),
               ],
             ),

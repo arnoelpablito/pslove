@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 /// Barre du haut (logo + actions).
 ///
@@ -11,10 +12,13 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.onMail,
     this.backgroundColor,
     this.iconColor = const Color(0xFF1D4596),
-    this.height = 72, // on ne change pas la hauteur totale
+    this.height = 72,
     this.showMail = true,
   });
 
+  // ---------------------------------------------------------------------------
+  // Callbacks & settings
+  // ---------------------------------------------------------------------------
   final VoidCallback? onSettings;
   final VoidCallback? onMail;
   final Color? backgroundColor;
@@ -22,10 +26,13 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
   final double height;
   final bool showMail;
 
-  // ------------------------------------------------------------------
+  // ---------------------------------------------------------------------------
   //  Drawer par défaut (réutilisable)
-  // ------------------------------------------------------------------
-  static Drawer defaultDrawer({Color iconColor = const Color(0xFF1D4596)}) {
+  // ---------------------------------------------------------------------------
+  static Drawer defaultDrawer(
+    BuildContext context, {
+    Color iconColor = const Color(0xFF1D4596),
+  }) {
     return Drawer(
       child: ListView(
         padding: EdgeInsets.zero,
@@ -49,7 +56,13 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
           ListTile(
             leading: Icon(Icons.logout, color: iconColor),
             title: const Text('Déconnexion'),
-            onTap: () {},
+            onTap: () async {
+              // Ferme d'abord le drawer
+              Navigator.of(context).pop();
+              // Déconnexion Firebase ➜ AuthenticationBloc émettra "unauthenticated"
+              await FirebaseAuth.instance.signOut();
+              // Aucune navigation manuelle nécessaire : MyAppView détecte l'état
+            },
           ),
         ],
       ),
@@ -70,7 +83,10 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
           height: height,
           child: Row(
             children: [
-              const SizedBox(width: 16), // padding gauche
+              const SizedBox(width: 16),
+              // --------------------------------------------------------------
+              // Bouton "paramètres"
+              // --------------------------------------------------------------
               IconButton(
                 splashRadius: 22,
                 icon: Icon(
@@ -78,13 +94,15 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
                   size: 28,
                   color: iconColor,
                 ),
-                onPressed: onSettings,
+                onPressed:
+                    onSettings ?? () => Scaffold.of(context).openDrawer(),
               ),
+
               const Spacer(),
 
-              // -------------------- Logo ---------------------------
-              // On le rend plus grand en hauteur (90% de la barre)
-              // et on laisse la largeur s'ajuster à son ratio naturel.
+              // --------------------------------------------------------------
+              // Logo applicatif
+              // --------------------------------------------------------------
               SizedBox(
                 height: height * 1.3,
                 child: Image.asset(
@@ -93,9 +111,12 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
                   fit: BoxFit.contain,
                 ),
               ),
+
               const Spacer(),
 
-              // -------------------- Mail ---------------------------
+              // --------------------------------------------------------------
+              // Icône "mail" (optionnelle)
+              // --------------------------------------------------------------
               if (showMail) ...[
                 IconButton(
                   splashRadius: 22,
@@ -106,7 +127,7 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                   onPressed: onMail,
                 ),
-                const SizedBox(width: 16), // padding droite
+                const SizedBox(width: 16),
               ] else
                 const SizedBox(width: 44),
             ],

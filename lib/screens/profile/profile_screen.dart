@@ -65,7 +65,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       backgroundColor: Theme.of(context).colorScheme.surface,
 
       // Drawer configuré via PslTopBar
-      drawer: PslTopBar.defaultDrawer(),
+      drawer: PslTopBar.defaultDrawer(context),
       appBar: PslTopBar(
         onSettings: () => _scaffoldKey.currentState?.openDrawer(),
       ),

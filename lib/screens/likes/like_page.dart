@@ -140,7 +140,7 @@ class LikePage extends StatelessWidget {
     return Scaffold(
       key: scaffoldKey,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      drawer: PslTopBar.defaultDrawer(),
+      drawer: PslTopBar.defaultDrawer(context),
       appBar: PslTopBar(
         onSettings: () => scaffoldKey.currentState?.openDrawer(),
       ),
