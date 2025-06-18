@@ -113,7 +113,7 @@ class LikePage extends StatelessWidget {
       drawer: PslTopBar.defaultDrawer(context),
       appBar: PslTopBar(
         onSettings: () => scaffoldKey.currentState?.openDrawer(),
-        showMail: false,
+        showMail: true,
       ),
       body: StreamBuilder<List<Like>>(
         stream: likesRepo.incomingLikes(myUid),

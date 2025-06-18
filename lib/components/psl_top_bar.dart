@@ -49,7 +49,7 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
             child: const Text('Paramètres', style: TextStyle(fontSize: 24)),
           ),
           ListTile(
-            leading: Icon(Icons.privacy_tip, color: iconColor),
+            leading: Icon(Icons.privacy_tip_outlined, color: iconColor),
             title: const Text('Règles de confidentialité'),
             onTap: () {
               Navigator.of(context).pop();           // ferme le drawer
@@ -136,7 +136,7 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
                 IconButton(
                   splashRadius: 22,
                   icon: Icon(
-                    CupertinoIcons.mail_solid,
+                    Icons.mail,
                     size: 28,
                     color: iconColor,
                   ),

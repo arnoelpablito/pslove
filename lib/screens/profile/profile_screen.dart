@@ -345,12 +345,17 @@ class _InfoFormState extends State<InfoForm> {
     'Provence‑Alpes‑Côte d’Azur',
   ];
   final List<String> _universitiesPool = [
-    'Sorbonne Université',
-    'Université de Montpellier',
-    'Université de Strasbourg',
-    'Université Paris‑Saclay',
-    'Université Grenoble Alpes',
-    'Université de Lille',
+    'CPES / SMD',
+    'Dauphine Université',
+    'ENS',
+    'Mines Paris',
+    'Observatoire de Paris',
+    'École Nationale Supérieure de Chimie',
+    'École des Chartres',
+    'École pratique des hautes études',
+    'ESPI',
+    "École nationale supérieure d'architecture de Paris",
+    'Conservatoire national supérieur art dramatique',
   ];
 
   late final List<String> _universities;
@@ -422,7 +427,7 @@ class _InfoFormState extends State<InfoForm> {
           _buildDropdown(
             label: 'Université',
             value: _selectedUniversity,
-            items: _universities.take(3).toList(),
+            items: _universities,
             onChanged: (v) => setState(() => _selectedUniversity = v),
           ),
         ],
@@ -474,16 +479,16 @@ class DescriptionStep extends StatefulWidget {
 
 class _DescriptionStepState extends State<DescriptionStep> {
   final _prompts = <String>[
-    'Métro – Boulot – … ?',
-    'Un dimanche parfait, c’est :',
-    'Mon talent inutile :',
-    'Le top 3 de mon Spotify :',
-    'Le plat qui me représente :',
-    'Trois emojis pour me décrire :',
-    'Mon super‑pouvoir secret :',
-    'Le pays que je rêve de visiter :',
-    'Chat ou chien ?',
-    'Si j’étais un film, je serais…',
+    'Mon coup de gueule :',
+    'Je veux mourir en ...',
+    'Ma phrase culte :',
+    'Ma meilleure qualité :',
+    'Mon péché mignon :',
+    "Ma pire histoire d'amour :",
+    'Je crush sur ...',
+    'Mon dilemme préféré :',
+    'Métro - Boulot - ...',
+    "La musique que j'écoute en boucle :",
   ];
 
   late final List<_PromptField> _fields;
