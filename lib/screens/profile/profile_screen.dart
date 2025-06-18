@@ -102,7 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _onSave,
-        child: const Icon(CupertinoIcons.check_mark, color: Colors.white),
+        child: const Icon(Icons.check_rounded, size: 28, color: Colors.white),
       ),
       body: BlocConsumer<SetupDataBloc, SetupDataState>(
         listener: (context, state) {
@@ -173,21 +173,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   DescriptionStep(key: _descKey),
 
                   const SizedBox(height: 20),
-
-                  // ------------------------- BIO COURTE ---------------------
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: TextFormField(
-                      controller: _descCtrl,
-                      maxLines: 4,
-                      decoration: const InputDecoration(
-                        labelText: 'Bio courte',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 80),
                 ],
               ),
             ),

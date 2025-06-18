@@ -1,8 +1,13 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart'; // PlatformException
+import 'package:flutter/services.dart';
 import 'package:image_cropper/image_cropper.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+/// Couleurs PSLOVE
+const kPrimaryBlue = Color(0xFF1D4596);
+const kLightBlue   = Color(0xFFCFE6F7);
 
 class AddPhotoScreen extends StatefulWidget {
   const AddPhotoScreen({super.key});
@@ -13,10 +18,10 @@ class AddPhotoScreen extends StatefulWidget {
 
 class _AddPhotoScreenState extends State<AddPhotoScreen> {
   final List<String> _images = [];
-  bool _busy = false; // ← verrou anti double-clic
+  bool _busy = false;
 
   Future<void> _pickFromGallery() async {
-    if (_busy) return; // ignoré si déjà ouvert
+    if (_busy) return;
     _busy = true;
 
     try {
@@ -25,8 +30,7 @@ class _AddPhotoScreenState extends State<AddPhotoScreen> {
         source: ImageSource.gallery,
         imageQuality: 80,
       );
-
-      if (picked == null) return; // annulation utilisateur
+      if (picked == null) return;
 
       final CroppedFile? cropped = await ImageCropper().cropImage(
         sourcePath: picked.path,
@@ -43,10 +47,9 @@ class _AddPhotoScreenState extends State<AddPhotoScreen> {
 
       if (cropped != null) {
         _images.add(cropped.path);
-        if (mounted) Navigator.pop(context, _images); // renvoie la liste
+        if (mounted) Navigator.pop(context, _images);
       }
     } on PlatformException catch (e) {
-      // déjà actif ou autre : on ignore juste le doublon
       debugPrint('Image picker error: ${e.code}');
     } finally {
       _busy = false;
@@ -55,14 +58,17 @@ class _AddPhotoScreenState extends State<AddPhotoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final Color bg = Theme.of(context).scaffoldBackgroundColor;
+
     return Scaffold(
-      backgroundColor: Theme.of(context).colorScheme.surface,
+      backgroundColor: bg,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
+        backgroundColor: bg,
         elevation: 0,
         leading: IconButton(
           icon: const Icon(CupertinoIcons.clear),
           onPressed: () => Navigator.pop(context),
+          color: kPrimaryBlue,
         ),
       ),
       body: Padding(
@@ -70,32 +76,57 @@ class _AddPhotoScreenState extends State<AddPhotoScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Ajouter une photo',
-              style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold),
+            // ─────── Titre avec fond bleu clair ───────
+            Container(
+              padding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                color: kLightBlue,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Text(
+                'Ajouter une photo',
+                style: GoogleFonts.poppins(
+                  fontSize: 30,
+                  fontWeight: FontWeight.bold,
+                  color: kPrimaryBlue,
+                ),
+              ),
             ),
-            const Text(
+            const SizedBox(height: 4),
+            // ─────── Sous-titre ───────
+            Text(
               'Sélectionnez un type de contenu',
-              style: TextStyle(fontWeight: FontWeight.w300),
+              style: GoogleFonts.poppins(
+                fontSize: 20,
+                fontWeight: FontWeight.w300,
+                color: kPrimaryBlue,
+              ),
             ),
-            const Spacer(),
+
+            const SizedBox(height: 16),
+
+            // ─────── Bouton Galerie ───────
             GestureDetector(
               onTap: _pickFromGallery,
               child: _buildTile(
                 asset: 'assets/pic.png',
-                title1: 'Télécharger',
+                title1: 'Télécharger une',
                 title2: 'Photo',
               ),
             ),
             const SizedBox(height: 20),
+
+            // ─────── Bouton Caméra ───────
             GestureDetector(
               onTap: () => debugPrint('TODO : prendre depuis la caméra'),
               child: _buildTile(
                 asset: 'assets/camera.png',
-                title1: 'Prendre une',
-                title2: 'Camera',
+                title1: 'À partir de la',
+                title2: 'Caméra',
               ),
             ),
+
             const Spacer(),
           ],
         ),
@@ -103,36 +134,43 @@ class _AddPhotoScreenState extends State<AddPhotoScreen> {
     );
   }
 
+  // ─────────── Widget vignette ───────────
   Widget _buildTile({
     required String asset,
     required String title1,
     required String title2,
   }) {
-    return Container(
+    return SizedBox(
+      width: double.infinity,
       height: 120,
-      decoration: BoxDecoration(
+      child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
-        image: DecorationImage(image: AssetImage(asset), fit: BoxFit.cover),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.only(left: 40),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.start,
+        child: Stack(
+          fit: StackFit.expand,
           children: [
-            Text(
-              title1,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-            Text(
-              title2,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 30,
+            Image.asset(asset, fit: BoxFit.cover),
+            Padding(
+              padding: const EdgeInsets.only(left: 40),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title1,
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  Text(
+                    title2,
+                    style: GoogleFonts.poppins(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 30,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],

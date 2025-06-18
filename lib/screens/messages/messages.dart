@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// ---------------------------------------------------------------------------
-/// 1) Modèle de conversation et données factices
+/// 1) Modèle Conversation + données factices
 /// ---------------------------------------------------------------------------
 class Conversation {
   final String name;
@@ -44,7 +45,20 @@ const _conversations = <Conversation>[
 ];
 
 /// ---------------------------------------------------------------------------
-/// 2) Écran « Messages » (liste de conversations)
+/// 2) Couleurs et styles communs
+/// ---------------------------------------------------------------------------
+const kPrimaryBlue = Color(0xFF1D4596);
+const kLightBlue   = Color(0xFFCFE6F7);
+
+TextStyle _poppins(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = Colors.black,
+}) =>
+    GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+
+/// ---------------------------------------------------------------------------
+/// 3) Écran « Messages » (liste de conversations)
 /// ---------------------------------------------------------------------------
 class MessagesPage extends StatelessWidget {
   const MessagesPage({super.key});
@@ -52,10 +66,31 @@ class MessagesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // ═══════════════════  APP BAR  ═══════════════════
       appBar: AppBar(
-        title: const Text('Messages'),
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        automaticallyImplyLeading: false,          // on définit le leading nous-mêmes
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          color: kPrimaryBlue,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
         centerTitle: true,
+        title: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+          decoration: BoxDecoration(
+            color: kLightBlue,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            'Messages',
+            style: _poppins(20, weight: FontWeight.w600, color: kPrimaryBlue),
+          ),
+        ),
       ),
+
+      // ═══════════════════  LISTE  ═══════════════════
       body: ListView.separated(
         padding: const EdgeInsets.symmetric(vertical: 8),
         itemCount: _conversations.length,
@@ -69,10 +104,11 @@ class MessagesPage extends StatelessWidget {
             ),
             title: Text(
               conv.name,
-              style: const TextStyle(fontWeight: FontWeight.w600),
+              style: _poppins(16, weight: FontWeight.w600),
             ),
             subtitle: Text(
               conv.lastMessage,
+              style: _poppins(14, color: Colors.grey[700]!),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
@@ -81,8 +117,8 @@ class MessagesPage extends StatelessWidget {
               children: [
                 Text(
                   conv.time,
-                  style: TextStyle(
-                    fontSize: 12,
+                  style: _poppins(
+                    12,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -90,16 +126,13 @@ class MessagesPage extends StatelessWidget {
                   const SizedBox(height: 4),
                   Container(
                     padding: const EdgeInsets.all(6),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary,
+                    decoration: const BoxDecoration(
+                      color: kPrimaryBlue,
                       shape: BoxShape.circle,
                     ),
                     child: Text(
                       conv.unread.toString(),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                      ),
+                      style: _poppins(12, color: Colors.white),
                     ),
                   ),
                 ],
@@ -118,7 +151,7 @@ class MessagesPage extends StatelessWidget {
 }
 
 /// ---------------------------------------------------------------------------
-/// 3) Écran « Chat » (détails d’une conversation)
+/// 4) Écran « Chat » (détails d’une conversation)
 /// ---------------------------------------------------------------------------
 class ChatScreen extends StatefulWidget {
   final Conversation contact;
@@ -138,13 +171,17 @@ class _ChatScreenState extends State<ChatScreen> {
     _Message(senderMe: false, text: 'Très bien et toi ?'),
   ];
 
-  /// ➜ Nouvelle couleur unique pour toutes les bulles
+  /// Couleur unique pour les bulles
   static const Color bubbleColor = Color(0xFFC9E7F9);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      // ────────── APP BAR ──────────
       appBar: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        iconTheme: const IconThemeData(color: kPrimaryBlue),
         titleSpacing: 0,
         title: Row(
           children: [
@@ -152,29 +189,27 @@ class _ChatScreenState extends State<ChatScreen> {
               backgroundImage: NetworkImage(widget.contact.avatarUrl),
             ),
             const SizedBox(width: 12),
-            Text(widget.contact.name),
+            Text(
+              widget.contact.name,
+              style: _poppins(18, weight: FontWeight.w600, color: kPrimaryBlue),
+            ),
           ],
         ),
       ),
+
+      // ────────── BODY ──────────
       body: Column(
         children: [
-          /// -----------------------------------------------------------------
-          /// Liste de messages
-          /// -----------------------------------------------------------------
+          // ----- liste de messages -----
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.all(16),
-              reverse: true, // affiche depuis le bas
+              reverse: true,
               itemCount: _messages.length,
               itemBuilder: (context, index) {
                 final msg = _messages[_messages.length - 1 - index];
-
-                final align = msg.senderMe
-                    ? Alignment.centerRight
-                    : Alignment.centerLeft;
-
-                /// On applique la même teinte aux deux côtés
-                const color = bubbleColor;
+                final align =
+                    msg.senderMe ? Alignment.centerRight : Alignment.centerLeft;
 
                 final radius = BorderRadius.only(
                   topLeft: const Radius.circular(20),
@@ -195,12 +230,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       maxWidth: MediaQuery.of(context).size.width * 0.7,
                     ),
                     decoration: BoxDecoration(
-                      color: color,
+                      color: bubbleColor,
                       borderRadius: radius,
                     ),
                     child: Text(
                       msg.text,
-                      style: const TextStyle(fontSize: 15),
+                      style: _poppins(15),
                     ),
                   ),
                 );
@@ -208,9 +243,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
 
-          /// -----------------------------------------------------------------
-          /// Barre de saisie
-          /// -----------------------------------------------------------------
+          // ----- barre de saisie -----
           SafeArea(
             minimum:
                 const EdgeInsets.only(left: 12, right: 12, bottom: 12, top: 4),
@@ -219,8 +252,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 Flexible(
                   child: TextField(
                     controller: _controller,
+                    style: _poppins(15),
                     decoration: InputDecoration(
                       hintText: 'Message…',
+                      hintStyle: _poppins(15, color: Colors.grey),
                       contentPadding: const EdgeInsets.symmetric(
                           horizontal: 16, vertical: 10),
                       filled: true,
@@ -235,12 +270,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 const SizedBox(width: 8),
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  backgroundColor: kPrimaryBlue,
                   child: IconButton(
-                    // Remplace cette ligne…
-                    // icon: const Icon(Icons.send, color: Colors.white),
-                    // …par celle-ci ↓
-                    icon: const Icon(Icons.arrow_upward_rounded, color: Colors.white),
+                    icon: const Icon(Icons.arrow_upward_rounded,
+                        color: Colors.white),
                     onPressed: () {
                       final text = _controller.text.trim();
                       if (text.isEmpty) return;
@@ -261,7 +294,7 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 /// ---------------------------------------------------------------------------
-/// 4) Modèle interne pour chaque message
+/// 5) Modèle interne pour chaque message
 /// ---------------------------------------------------------------------------
 class _Message {
   final bool senderMe;

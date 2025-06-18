@@ -1,22 +1,34 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../screens/messages/messages.dart';
-import '../screens/reglement/reglement_page.dart';  // placez l’import en haut du fichier
+import '../screens/reglement/reglement_page.dart';
 import '../screens/aide/aide_page.dart';
 
+/// Couleurs réutilisables -----------------------------------------------------
+const kPrimaryBlue = Color(0xFF1D4596);
+const kLightBlue   = Color(0xFFCFE6F7);
 
-/// Barre du haut (logo + actions).
-///
-/// ┌  settings  ───────  PSL❤VE  ───────  mail  ┐
+/// Raccourci pour Poppins ------------------------------------------------------
+TextStyle _poppins(
+  double size, {
+  FontWeight weight = FontWeight.w400,
+  Color color = Colors.black,
+}) =>
+    GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
+
+/// ─────────────────────────────────────────────────────────────────────────────
+///  Barre du haut (logo + actions)
+/// ─────────────────────────────────────────────────────────────────────────────
 class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
   const PslTopBar({
     super.key,
     this.onSettings,
     this.onMail,
     this.backgroundColor,
-    this.iconColor = const Color(0xFF1D4596),
+    this.iconColor = kPrimaryBlue,
     this.height = 72,
     this.showMail = true,
   });
@@ -36,54 +48,82 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
   // ---------------------------------------------------------------------------
   static Drawer defaultDrawer(
     BuildContext context, {
-    Color iconColor = const Color(0xFF1D4596),
+    Color iconColor = kPrimaryBlue,
   }) {
     return Drawer(
-      child: ListView(
-        padding: EdgeInsets.zero,
+      child: Column(
         children: [
-          Container(
-            color: const Color(0xFFCFE6F7),
-            padding: const EdgeInsets.fromLTRB(16, 48, 16, 8),
-            alignment: Alignment.centerLeft,
-            child: const Text('Paramètres', style: TextStyle(fontSize: 24)),
+          // ────────── En-tête du drawer ──────────
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 52, 16, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                decoration: BoxDecoration(
+                  color: kLightBlue,
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Text(
+                  'Paramètres',
+                  style: _poppins(20,
+                      weight: FontWeight.w600, color: kPrimaryBlue),
+                ),
+              ),
+            ),
           ),
-          ListTile(
-            leading: Icon(Icons.privacy_tip_outlined, color: iconColor),
-            title: const Text('Règles de confidentialité'),
-            onTap: () {
-              Navigator.of(context).pop();           // ferme le drawer
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ReglementPage()),
-              );
-            },
+
+          // ────────── Partie haute (scrollable) ──────────
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                ListTile(
+                  leading: Icon(Icons.privacy_tip_outlined, color: iconColor),
+                  title: Text(
+                    'Règlement',
+                    style: _poppins(18),
+                  ),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ReglementPage()),
+                    );
+                  },
+                ),
+                ListTile(
+                  leading: Icon(Icons.help_outline, color: iconColor),
+                  title: Text('Aide', style: _poppins(18)),
+                  onTap: () {
+                    Navigator.of(context).pop();
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const AidePage()),
+                    );
+                  },
+                ),
+              ],
+            ),
           ),
-          ListTile(
-            leading: Icon(Icons.help_outline, color: iconColor),
-            title: const Text('Aide'),
-            onTap: () {
-              Navigator.of(context).pop();                // ferme le drawer
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const AidePage()),
-              );
-            },
-          ),
+
+          // ────────── Déconnexion ancrée en bas ──────────
           ListTile(
             leading: Icon(Icons.logout, color: iconColor),
-            title: const Text('Déconnexion'),
+            title: Text('Déconnexion', style: _poppins(18)),
             onTap: () async {
-              // Ferme d'abord le drawer
-              Navigator.of(context).pop();
-              // Déconnexion Firebase ➜ AuthenticationBloc émettra "unauthenticated"
-              await FirebaseAuth.instance.signOut();
-              // Aucune navigation manuelle nécessaire : MyAppView détecte l'état
+              Navigator.of(context).pop();               // ferme le drawer
+              await FirebaseAuth.instance.signOut();      // logout Firebase
             },
           ),
+          const SizedBox(height: 12),
         ],
       ),
     );
   }
 
+  // ---------------------------------------------------------------------------
+  //  Barre du haut proprement dite
+  // ---------------------------------------------------------------------------
   @override
   Size get preferredSize => Size.fromHeight(height);
 
@@ -99,25 +139,19 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
           child: Row(
             children: [
               const SizedBox(width: 16),
-              // --------------------------------------------------------------
+
               // Bouton "paramètres"
-              // --------------------------------------------------------------
               IconButton(
                 splashRadius: 22,
-                icon: Icon(
-                  CupertinoIcons.gear_solid,
-                  size: 28,
-                  color: iconColor,
-                ),
+                icon: Icon(CupertinoIcons.gear_solid,
+                    size: 28, color: iconColor),
                 onPressed:
                     onSettings ?? () => Scaffold.of(context).openDrawer(),
               ),
 
               const Spacer(),
 
-              // --------------------------------------------------------------
               // Logo applicatif
-              // --------------------------------------------------------------
               SizedBox(
                 height: height * 1.3,
                 child: Image.asset(
@@ -129,17 +163,11 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
 
               const Spacer(),
 
-              // --------------------------------------------------------------
               // Icône "mail" (optionnelle)
-              // --------------------------------------------------------------
               if (showMail) ...[
                 IconButton(
                   splashRadius: 22,
-                  icon: Icon(
-                    Icons.mail,
-                    size: 28,
-                    color: iconColor,
-                  ),
+                  icon: Icon(Icons.mail, size: 28, color: iconColor),
                   onPressed: () {
                     Navigator.of(context).push(
                       MaterialPageRoute(

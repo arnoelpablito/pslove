@@ -7,6 +7,7 @@ import 'package:pslove/components/psl_top_bar.dart';
 import 'package:user_repository/user_repository.dart';
 import 'package:pslove/blocs/likes/like_bloc.dart';
 import 'package:pslove/blocs/authentication/authentication_bloc.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 /// ---------------------------------------------------------------------------
 /// Home screen – flux temps réel des autres utilisateurs + swipe « like / skip »
@@ -153,8 +154,6 @@ class _ActionsRow extends StatelessWidget {
             onPressed: () => controller.swipe(CardSwiperDirection.left),
           ),
           const SizedBox(width: 32),
-          _ActionButton(icon: Icons.mail, color: _iconColor, onPressed: () {}),
-          const SizedBox(width: 32),
           _ActionButton(
             icon: Icons.favorite,
             color: _heartColor,
@@ -222,23 +221,41 @@ class _UserCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                // ── Nom + âge ────────────────────────────
                 Text(
                   '${user.name}, ${user.age}',
-                  style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                    color: Colors.white,
-                    shadows: const [Shadow(blurRadius: 4)],
-                  ),
+                  style: GoogleFonts.poppins(
+                  fontSize: 24,
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  shadows: const [Shadow(blurRadius: 4)],
+            ),
                 ),
+
+                // ── Université (nouveau) ────────────────
+                const SizedBox(height: 2),
+                if (user.university != null && user.university!.isNotEmpty)
+                  Text(
+                    user.university!,                // ← affiche l’université
+                    style: Theme.of(context)
+                        .textTheme
+                        .bodyMedium
+                        ?.copyWith(color: Colors.white70),
+                  ),
+
+                // ── Ville (déjà présent) ────────────────
                 const SizedBox(height: 4),
                 Text(
                   user.location['city'] ?? '',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                  style: Theme.of(context)
+                      .textTheme
+                      .bodyMedium
+                      ?.copyWith(color: Colors.white70),
                 ),
               ],
             ),
           ),
+
         ],
       ),
     );
