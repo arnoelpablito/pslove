@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../screens/messages/messages.dart';
+import '../screens/reglement/reglement_page.dart';  // placez l’import en haut du fichier
+import '../screens/aide/aide_page.dart';
+
 
 /// Barre du haut (logo + actions).
 ///
@@ -48,12 +51,22 @@ class PslTopBar extends StatelessWidget implements PreferredSizeWidget {
           ListTile(
             leading: Icon(Icons.privacy_tip, color: iconColor),
             title: const Text('Règles de confidentialité'),
-            onTap: () {},
+            onTap: () {
+              Navigator.of(context).pop();           // ferme le drawer
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ReglementPage()),
+              );
+            },
           ),
           ListTile(
             leading: Icon(Icons.help_outline, color: iconColor),
             title: const Text('Aide'),
-            onTap: () {},
+            onTap: () {
+              Navigator.of(context).pop();                // ferme le drawer
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const AidePage()),
+              );
+            },
           ),
           ListTile(
             leading: Icon(Icons.logout, color: iconColor),
