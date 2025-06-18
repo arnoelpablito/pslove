@@ -3,9 +3,16 @@ class MyUserEntity {
   final String email;
   final String name;
   final int age;
+
   final String description;
   final Map<String, dynamic> location;
   final List<dynamic> pictures;
+
+  final String? gender;
+  final String? sexualOrientation;
+  final String? relationGoal;
+  final String? region;
+  final String? university;
 
   const MyUserEntity({
     required this.userId,
@@ -15,28 +22,46 @@ class MyUserEntity {
     required this.description,
     required this.location,
     required this.pictures,
+    this.gender,
+    this.sexualOrientation,
+    this.relationGoal,
+    this.region,
+    this.university,
   });
 
-  Map<String, Object?> toDocument() {
-    return {
-      'userId': userId,
-      'email': email,
-      'name': name,
-      'age': age,
-      'description': description,
-      'location': location,
-      'pictures': pictures
-    };
-  }
+  // -----------------------------------------------------------------------
+  // Sérialisation vers Firestore (Map<String, Object?>)
+  // -----------------------------------------------------------------------
+  Map<String, Object?> toDocument() => {
+        'userId': userId,
+        'email': email,
+        'name': name,
+        'age': age,
+        'description': description,
+        'location': location,
+        'pictures': pictures,
+        'gender': gender,
+        'sexualOrientation': sexualOrientation,
+        'relationGoal': relationGoal,
+        'region': region,
+        'university': university,
+      };
 
-  static MyUserEntity fromDocument(Map<String, dynamic> doc) {
-    return MyUserEntity(
-        userId: doc['userId'],
-        email: doc['email'],
-        name: doc['name'],
-        age: doc['age'],
-        description: doc['description'],
-        location: doc['location'],
-        pictures: doc['pictures']);
-  }
+  // -----------------------------------------------------------------------
+  // Désérialisation depuis Firestore
+  // -----------------------------------------------------------------------
+  static MyUserEntity fromDocument(Map<String, dynamic> doc) => MyUserEntity(
+        userId: doc['userId'] as String,
+        email: doc['email'] as String,
+        name: doc['name'] as String,
+        age: (doc['age'] ?? 0) as int,
+        description: doc['description'] as String? ?? '',
+        location: Map<String, dynamic>.from(doc['location'] ?? {}),
+        pictures: List<dynamic>.from(doc['pictures'] ?? []),
+        gender: doc['gender'] as String?,
+        sexualOrientation: doc['sexualOrientation'] as String?,
+        relationGoal: doc['relationGoal'] as String?,
+        region: doc['region'] as String?,
+        university: doc['university'] as String?,
+      );
 }

@@ -19,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
+  late final LikeBloc _likeBloc;
   final CardSwiperController _controller = CardSwiperController();
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
 
@@ -26,8 +27,22 @@ class _HomeScreenState extends State<HomeScreen> {
   static const Color _heartColor = Color(0xFFCB2626);
 
   @override
+  void initState() {
+    super.initState();
+    _likeBloc = LikeBloc(
+      likesRepo: LikesRepository(),
+      auth: context.read<AuthenticationBloc>(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _likeBloc.close();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    // Récupérer l'utilisateur connecté (sécurisé)
     final me = context.select<AuthenticationBloc, MyUser?>(
       (bloc) => bloc.state.user,
     );
@@ -35,78 +50,88 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    return Scaffold(
-      key: _scaffoldKey,
-      appBar: PslTopBar(
-        onSettings: () => _scaffoldKey.currentState?.openDrawer(),
-      ),
-      drawer: PslTopBar.defaultDrawer(context),
-      body: StreamBuilder<List<MyUser>>(
-        // écoute en temps réel des autres profils
-        stream: FirebaseFirestore.instance
-            .collection('users')
-            .snapshots()
-            .map(
-              (q) =>
-                  q.docs
-                      .where((d) => d.id != me.userId) // exclut moi-même
-                      .map(
-                        (d) => MyUser.fromEntity(
-                          MyUserEntity.fromDocument(d.data()),
-                        ),
-                      )
-                      .toList(),
-            ),
-        builder: (ctx, snap) {
-          if (!snap.hasData) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final users = snap.data!;
-          if (users.isEmpty) {
-            return const Center(
-              child: Text('Aucun utilisateur pour le moment'),
-            );
-          }
-
-          return Column(
-            children: [
-              Expanded(
-                child: CardSwiper(
-                  controller: _controller,
-                  cardsCount: users.length,
-                  numberOfCardsDisplayed: 3,
-                  isLoop: true,
-                  allowedSwipeDirection: const AllowedSwipeDirection.only(
-                    left: true,
-                    right: true,
-                    down: true,
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 20,
-                    vertical: 40,
-                  ),
-                  cardBuilder: (ctx, i, _, __) => _UserCard(user: users[i]),
-                  onSwipe: (prev, curr, dir) {
-                    if (dir == CardSwiperDirection.right && prev != null) {
-                      context.read<LikeBloc>().add(
-                        SendLikePressed(users[prev].userId),
-                      );
-                    }
-                    return true;
-                  },
-                ),
+    return BlocProvider.value(
+      value: _likeBloc,
+      child: Scaffold(
+        key: _scaffoldKey,
+        appBar: PslTopBar(
+          onSettings: () => _scaffoldKey.currentState?.openDrawer(),
+        ),
+        drawer: PslTopBar.defaultDrawer(context),
+        body: StreamBuilder<List<MyUser>>(
+          // écoute en temps réel des autres profils
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .snapshots()
+              .map(
+                (q) =>
+                    q.docs
+                        .where((d) => d.id != me.userId) // exclut moi-même
+                        .map(
+                          (d) => MyUser.fromEntity(
+                            MyUserEntity.fromDocument(d.data()),
+                          ),
+                        )
+                        .toList(),
               ),
-              _ActionsRow(controller: _controller),
-            ],
-          );
-        },
+          builder: (ctx, snap) {
+            if (!snap.hasData) {
+              return const Center(child: CircularProgressIndicator());
+            }
+            final users = snap.data!;
+            if (users.isEmpty) {
+              return const Center(
+                child: Text(
+                  'On a aucun buzz, partagez l\'appli à vos potes par pitié 🙏',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 16),
+                ),
+              );
+            }
+
+            return Column(
+              children: [
+                Expanded(
+                  child: CardSwiper(
+                    controller: _controller,
+                    cardsCount: users.length,
+                    numberOfCardsDisplayed: 3,
+                    isLoop: false, // désactive la boucle
+                    allowedSwipeDirection: const AllowedSwipeDirection.only(
+                      left: true,
+                      right: true,
+                      down: true,
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 40,
+                    ),
+                    cardBuilder: (ctx, i, _, __) {
+                      final user = users[i % users.length]; // évite RangeError
+                      return _UserCard(key: ValueKey(user.userId), user: user);
+                    },
+                    onSwipe: (prev, curr, dir) {
+                      if (dir == CardSwiperDirection.right && prev != null) {
+                        _likeBloc.add(
+                          SendLikePressed(users[prev % users.length].userId),
+                        );
+                      }
+                      return true;
+                    },
+                  ),
+                ),
+                _ActionsRow(controller: _controller),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
 }
 
 /* --------------------------------------------------------------------------
- *  Widgets auxiliaires
+ * Widgets auxiliaires
  * ------------------------------------------------------------------------*/
 class _ActionsRow extends StatelessWidget {
   const _ActionsRow({required this.controller});
@@ -128,11 +153,7 @@ class _ActionsRow extends StatelessWidget {
             onPressed: () => controller.swipe(CardSwiperDirection.left),
           ),
           const SizedBox(width: 32),
-          _ActionButton(
-            icon: Icons.mail,
-            color: _iconColor,
-            onPressed: () {}, // sera activé une fois like accepté
-          ),
+          _ActionButton(icon: Icons.mail, color: _iconColor, onPressed: () {}),
           const SizedBox(width: 32),
           _ActionButton(
             icon: Icons.favorite,
@@ -169,7 +190,7 @@ class _ActionButton extends StatelessWidget {
 }
 
 class _UserCard extends StatelessWidget {
-  const _UserCard({required this.user});
+  const _UserCard({Key? key, required this.user}) : super(key: key);
   final MyUser user;
 
   @override

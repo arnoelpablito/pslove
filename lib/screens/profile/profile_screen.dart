@@ -49,13 +49,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
   void _removePhoto(int index) =>
       setState(() => _draftPictures.removeAt(index));
 
+  // -------------------------------------------------------------------------
+  //  Enregistrement : on crée un nouvel objet MyUser immuable (copyWith)
+  // -------------------------------------------------------------------------
   void _onSave() {
     final trimmedDesc = _descCtrl.text.trim();
-    final userBloc = context.read<AuthenticationBloc>();
-    userBloc.state.user!
-      ..description = trimmedDesc
-      ..pictures = List<String>.from(_draftPictures);
-    context.read<SetupDataBloc>().add(SetupRequired(userBloc.state.user!));
+    final authBloc = context.read<AuthenticationBloc>();
+    final current = authBloc.state.user!;
+
+    final updatedUser = current.copyWith(
+      description: trimmedDesc,
+      pictures: List<String>.from(_draftPictures),
+    );
+
+    // On déclenche le BLoC de setup pour persister les données
+    context.read<SetupDataBloc>().add(SetupRequired(updatedUser));
   }
 
   @override
@@ -171,6 +179,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Tile photo (ajout / suppression)
+// ---------------------------------------------------------------------------
 class _PhotoTile extends StatelessWidget {
   const _PhotoTile({
     required this.index,

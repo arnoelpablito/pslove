@@ -12,20 +12,41 @@ class LikeBloc extends Bloc<LikeEvent, LikeState> {
 
   LikeBloc({required this.likesRepo, required this.auth})
     : super(LikeInitial()) {
+    // -----------------------------------------------------------------------
+    // Envoi d'un like --------------------------------------------------------
+    // -----------------------------------------------------------------------
     on<SendLikePressed>((e, emit) async {
-      final me = auth.state.user!;
-      await likesRepo.sendLike(me.userId, e.toUid);
-      emit(LikeActionSuccess());
+      try {
+        final me = auth.state.user!;
+        await likesRepo.sendLike(me.userId, e.toUid);
+        emit(LikeActionSuccess());
+      } catch (err) {
+        emit(LikeActionError(err));
+      }
     });
 
+    // -----------------------------------------------------------------------
+    // Acceptation d'un like --------------------------------------------------
+    // -----------------------------------------------------------------------
     on<AcceptLikePressed>((e, emit) async {
-      await likesRepo.acceptLike(e.like);
-      emit(LikeActionSuccess());
+      try {
+        await likesRepo.acceptLike(e.like);
+        emit(LikeActionSuccess());
+      } catch (err) {
+        emit(LikeActionError(err));
+      }
     });
 
+    // -----------------------------------------------------------------------
+    // Refus d'un like --------------------------------------------------------
+    // -----------------------------------------------------------------------
     on<DeclineLikePressed>((e, emit) async {
-      await likesRepo.declineLike(e.like);
-      emit(LikeActionSuccess());
+      try {
+        await likesRepo.declineLike(e.like);
+        emit(LikeActionSuccess());
+      } catch (err) {
+        emit(LikeActionError(err));
+      }
     });
   }
 }
