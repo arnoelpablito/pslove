@@ -536,25 +536,31 @@ class _DescriptionStepState extends State<DescriptionStep> {
   @override
   void initState() {
     super.initState();
+
+    // 1. Grab the current user (already loaded by AuthenticationBloc)
+    final user = context.read<AuthenticationBloc>().state.user;
+
+    // 2. Build a lookup: question → saved answer
+    final storedAnswers = {
+      for (final p in user?.prompts ?? <ProfilePrompt>[]) p.question: p.answer,
+    };
+
+    // 3. Create one controller per prompt, pre-filling it when possible
     _fields =
-        _prompts
-            .map(
-              (p) =>
-                  _PromptField(prompt: p, controller: TextEditingController()),
-            )
-            .toList();
+        _prompts.map((label) {
+          final ctrl = TextEditingController(text: storedAnswers[label] ?? '');
+          return _PromptField(prompt: label, controller: ctrl);
+        }).toList();
   }
 
   @override
   void dispose() {
-    for (final f in _fields) {
-      f.controller.dispose();
-    }
+    for (final f in _fields) f.controller.dispose();
     super.dispose();
   }
 
   Map<String, String> getResponses() => {
-    for (final f in _fields) f.prompt: f.controller.text,
+    for (final f in _fields) f.prompt: f.controller.text.trim(),
   };
 
   @override

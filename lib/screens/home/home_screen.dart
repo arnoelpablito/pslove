@@ -11,7 +11,6 @@ import 'package:pslove/blocs/authentication/authentication_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'user_detail_screen.dart';
 import 'package:pslove/screens/auth/welcome_screen.dart';
-import '../profile/profile_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// Home screen – flux temps réel des autres utilisateurs + swipe « like / skip »
@@ -228,9 +227,10 @@ class _UserCardState extends State<_UserCard> {
   @override
   Widget build(BuildContext context) {
     final user = widget.user;
-    final imageUrl = user.pictures.isNotEmpty
-        ? user.pictures.first as String
-        : 'https://placehold.co/600x800?text=No+Image';
+    final imageUrl =
+        user.pictures.isNotEmpty
+            ? user.pictures.first as String
+            : 'https://placehold.co/600x800?text=No+Image';
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -238,7 +238,8 @@ class _UserCardState extends State<_UserCard> {
         const double _defaultExpanded = 220;
         final double maxAllowed = constraints.maxHeight * 0.40;
         final double expandedHeight = min(_defaultExpanded, maxAllowed);
-        final double panelHeight = _showDetails ? expandedHeight : _collapsedHeight;
+        final double panelHeight =
+            _showDetails ? expandedHeight : _collapsedHeight;
 
         return ClipRRect(
           borderRadius: BorderRadius.circular(24),
@@ -263,7 +264,8 @@ class _UserCardState extends State<_UserCard> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onVerticalDragUpdate: (details) {
-                    if (details.delta.dy < -8 && !_showDetails) _toggleDetails();
+                    if (details.delta.dy < -8 && !_showDetails)
+                      _toggleDetails();
                     if (details.delta.dy > 8 && _showDetails) _toggleDetails();
                   },
                   onTap: () {
@@ -289,7 +291,10 @@ class _UserCardState extends State<_UserCard> {
                         topRight: Radius.circular(24),
                       ),
                     ),
-                    child: _showDetails ? _FullInfo(user: user) : _CompactInfo(user: user),
+                    child:
+                        _showDetails
+                            ? _FullInfo(user: user)
+                            : _CompactInfo(user: user),
                   ),
                 ),
               ),
@@ -327,18 +332,16 @@ class _CompactInfo extends StatelessWidget {
         if (user.university != null && user.university!.isNotEmpty)
           Text(
             user.university!,
-            style: Theme.of(context)
-                .textTheme
-                .bodyMedium
-                ?.copyWith(color: Colors.white70),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
           ),
         const SizedBox(height: 4),
         Text(
           user.region ?? '',
-          style: Theme.of(context)
-              .textTheme
-              .bodyMedium
-              ?.copyWith(color: Colors.white70),
+          style: Theme.of(
+            context,
+          ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
         ),
       ],
     );
@@ -367,8 +370,14 @@ class _FullInfo extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          _InfoRow(icon: Icons.person, label: user.gender ?? 'Genre non précisé'),
-          _InfoRow(icon: Icons.favorite, label: user.sexualOrientation ?? 'Orientation non précisée'),
+          _InfoRow(
+            icon: Icons.person,
+            label: user.gender ?? 'Genre non précisé',
+          ),
+          _InfoRow(
+            icon: Icons.favorite,
+            label: user.sexualOrientation ?? 'Orientation non précisée',
+          ),
           if (user.relationGoal != null && user.relationGoal!.isNotEmpty)
             _InfoRow(icon: Icons.link_rounded, label: user.relationGoal!),
           if (user.university != null && user.university!.isNotEmpty)
@@ -386,26 +395,25 @@ class _InfoRow extends StatelessWidget {
   final IconData icon;
   final String label;
 
-    @override
-    Widget build(BuildContext context) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 18, color: Colors.white70),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                label,
-                style: Theme.of(context)
-                    .textTheme
-                    .bodyMedium
-                    ?.copyWith(color: Colors.white70),
-              ),
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 18, color: Colors.white70),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Text(
+              label,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
             ),
-          ],
-        ),
-      );
-    }
+          ),
+        ],
+      ),
+    );
   }
+}
