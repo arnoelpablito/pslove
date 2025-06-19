@@ -75,16 +75,52 @@ class _ProfileScreenState extends State<ProfileScreen> {
   //  Enregistrement : on crée un nouvel objet MyUser immuable (copyWith)
   // -------------------------------------------------------------------------
   void _onSave() {
-    final trimmedDesc = _descCtrl.text.trim();
-    final authBloc = context.read<AuthenticationBloc>();
-    final current = authBloc.state.user!;
+    // ---------- Validation --------------------------------------------------
+    final info = _infoKey.currentState?.getInfo() ?? {};
+    final hasAllGeneral = info.keys.toSet().containsAll({
+      'Genre',
+      'Orientation',
+      'Recherche',
+      'Région',
+      'Université',
+    });
+    final hasPhoto = _draftPictures.isNotEmpty;
 
+    if (!hasPhoto || !hasAllGeneral) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Ajoute au moins une photo, remplis toutes les infos générales et ajoute au moins une réponse aux questions.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    // ---------- Description combinée ---------------------------------------
+    final promptMap = _descKey.currentState?.getResponses() ?? {};
+    final List<String> descLines = [];
+    promptMap.forEach((prompt, answer) {
+      final trimmed = answer.trim();
+      if (trimmed.isNotEmpty) {
+        descLines.add('$prompt $trimmed');
+      }
+    });
+    final combinedDescription = descLines.join('\n');
+
+    // ---------- Construction du nouvel utilisateur ------------------------
+    final current = context.read<AuthenticationBloc>().state.user!;
     final updatedUser = current.copyWith(
-      description: trimmedDesc,
       pictures: List<String>.from(_draftPictures),
+      gender: info['Genre'],
+      sexualOrientation: info['Orientation'],
+      relationGoal: info['Recherche'],
+      region: info['Région'],
+      university: info['Université'],
+      description: combinedDescription,
     );
 
-    // On déclenche le BLoC de setup pour persister les données
+    // ---------- Persistance -------------------------------------------------
     context.read<SetupDataBloc>().add(SetupRequired(updatedUser));
   }
 
@@ -350,6 +386,23 @@ class _InfoFormState extends State<InfoForm> {
   String? _selectedRelation;
   String? _selectedRegion;
   String? _selectedUniversity;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+
+    // Pré-renseigne les menus si l'utilisateur possède déjà des infos
+    final user = context.read<AuthenticationBloc>().state.user;
+    if (user != null) {
+      setState(() {
+        _selectedGender = user.gender;
+        _selectedOrientation = user.sexualOrientation;
+        _selectedRelation = user.relationGoal;
+        _selectedRegion = user.region;
+        _selectedUniversity = user.university;
+      });
+    }
+  }
 
   @override
   void initState() {

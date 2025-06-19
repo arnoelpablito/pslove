@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_card_swiper/flutter_card_swiper.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +9,8 @@ import 'package:user_repository/user_repository.dart';
 import 'package:pslove/blocs/likes/like_bloc.dart';
 import 'package:pslove/blocs/authentication/authentication_bloc.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'user_detail_screen.dart';
+import 'package:pslove/screens/auth/welcome_screen.dart';
 
 /// ---------------------------------------------------------------------------
 /// Home screen – flux temps réel des autres utilisateurs + swipe « like / skip »
@@ -47,10 +50,23 @@ class _HomeScreenState extends State<HomeScreen> {
     final me = context.select<AuthenticationBloc, MyUser?>(
       (bloc) => bloc.state.user,
     );
+
+    // ------------------------------------------------------------------
+    // 1. Utilisateur déconnecté -> on sort complètement de la nav principale
+    // ------------------------------------------------------------------
     if (me == null) {
-      return const Center(child: CircularProgressIndicator());
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        Navigator.of(context).pushAndRemoveUntil(
+          MaterialPageRoute(builder: (_) => const WelcomeScreen()),
+          (_) => false,
+        );
+      });
+      return const SizedBox.shrink();
     }
 
+    // ------------------------------------------------------------------
+    // 2. Utilisateur loggé -> affichage classique Home
+    // ------------------------------------------------------------------
     return BlocProvider.value(
       value: _likeBloc,
       child: Scaffold(
@@ -60,7 +76,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         drawer: PslTopBar.defaultDrawer(context),
         body: StreamBuilder<List<MyUser>>(
-          // écoute en temps réel des autres profils
+          // écoute en temps réel des profils
           stream: FirebaseFirestore.instance
               .collection('users')
               .snapshots()
@@ -73,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             MyUserEntity.fromDocument(d.data()),
                           ),
                         )
+                        .where((u) => u.isProfileComplete)
                         .toList(),
               ),
           builder: (ctx, snap) {
@@ -83,7 +100,7 @@ class _HomeScreenState extends State<HomeScreen> {
             if (users.isEmpty) {
               return const Center(
                 child: Text(
-                  'On a aucun buzz, partagez l\'appli à vos potes par pitié 🙏',
+                  'Aucun profil disponible pour le moment 🙏',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 16),
                 ),
@@ -96,8 +113,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: CardSwiper(
                     controller: _controller,
                     cardsCount: users.length,
-                    numberOfCardsDisplayed: 3,
-                    isLoop: false, // désactive la boucle
+                    numberOfCardsDisplayed: min(3, users.length),
+                    isLoop: false,
                     allowedSwipeDirection: const AllowedSwipeDirection.only(
                       left: true,
                       right: true,
@@ -105,10 +122,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     ),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
-                      vertical: 40,
+                      vertical: 25,
                     ),
                     cardBuilder: (ctx, i, _, __) {
-                      final user = users[i % users.length]; // évite RangeError
+                      final user = users[i % users.length];
                       return _UserCard(key: ValueKey(user.userId), user: user);
                     },
                     onSwipe: (prev, curr, dir) {
@@ -199,64 +216,63 @@ class _UserCard extends StatelessWidget {
             ? user.pictures.first as String
             : 'https://placehold.co/600x800?text=No+Image';
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.network(imageUrl, fit: BoxFit.cover),
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                stops: [0.6, 1.0], 
-                colors: [Colors.transparent, Colors.black87],
+    return GestureDetector(
+      onTap: () {
+        Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => UserDetailScreen(user: user)));
+      },
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.network(imageUrl, fit: BoxFit.cover),
+            Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  stops: [0.6, 1.0],
+                  colors: [Colors.transparent, Colors.black87],
+                ),
               ),
             ),
-          ),
-          Positioned(
-            left: 16,
-            bottom: 24,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // ── Nom + âge ────────────────────────────
-                Text(
-                  '${user.name}, ${user.age}',
-                  style: GoogleFonts.poppins(
-                  fontSize: 24,
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  shadows: const [Shadow(blurRadius: 4)],
-            ),
-                ),
-
-                // ── Université (nouveau) ────────────────
-                const SizedBox(height: 2),
-                if (user.university != null && user.university!.isNotEmpty)
+            Positioned(
+              left: 16,
+              bottom: 24,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   Text(
-                    user.university!,                // ← affiche l’université
-                    style: Theme.of(context)
-                        .textTheme
-                        .bodyMedium
-                        ?.copyWith(color: Colors.white70),
+                    '${user.name}, ${user.age}',
+                    style: GoogleFonts.poppins(
+                      fontSize: 24,
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                      shadows: const [Shadow(blurRadius: 4)],
+                    ),
                   ),
-
-                // ── Ville (déjà présent) ────────────────
-                const SizedBox(height: 4),
-                Text(
-                  user.location['city'] ?? '',
-                  style: Theme.of(context)
-                      .textTheme
-                      .bodyMedium
-                      ?.copyWith(color: Colors.white70),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  if (user.university != null && user.university!.isNotEmpty)
+                    Text(
+                      user.university!,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                    ),
+                  const SizedBox(height: 4),
+                  Text(
+                    user.location['city'] ?? '',
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(color: Colors.white70),
+                  ),
+                ],
+              ),
             ),
-          ),
-
-        ],
+          ],
+        ),
       ),
     );
   }

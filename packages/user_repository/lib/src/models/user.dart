@@ -40,7 +40,12 @@ class MyUser {
   // Helpers
   // -------------------------------------------------------------------------
   bool get isProfileComplete =>
-      description.trim().isNotEmpty && pictures.isNotEmpty;
+      pictures.isNotEmpty &&
+      gender != null &&
+      sexualOrientation != null &&
+      relationGoal != null &&
+      region != null &&
+      university != null;
 
   static final empty = MyUser(
     userId: '',

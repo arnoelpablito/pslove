@@ -1,140 +1,133 @@
 import 'dart:developer';
 import 'dart:io';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:path/path.dart';
 import 'package:user_repository/user_repository.dart';
 
+/// Firebase implementation of [UserRepository].
 class FirebaseUserRepo implements UserRepository {
+  FirebaseUserRepo({FirebaseAuth? firebaseAuth})
+      : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
+
   final FirebaseAuth _firebaseAuth;
-  final usersCollection = FirebaseFirestore.instance.collection('users');
+  final CollectionReference<Map<String, dynamic>> usersCollection =
+      FirebaseFirestore.instance.collection('users');
 
-  FirebaseUserRepo({
-    FirebaseAuth? firebaseAuth,
-  }) : _firebaseAuth = firebaseAuth ?? FirebaseAuth.instance;
-
+  /*───────────────────────────────────────────────────────────────
+   * STREAM UTILISATEUR (auth ⟶ snapshots temps‑réel)
+   *──────────────────────────────────────────────────────────────*/
   @override
   Stream<MyUser?> get user {
-    return _firebaseAuth.userChanges().asyncMap((firebaseUser) async {
-      print('[userChanges] firebaseUser = $firebaseUser'); // DEBUG
-      if (firebaseUser == null) return null;
-      try {
-        final snap = await usersCollection.doc(firebaseUser.uid).get();
-        print('[userRepo] Firestore doc.exists = ${snap.exists}'); // DEBUG
-        print('[userRepo] Firestore data      = ${snap.data()}'); // DEBUG
-        return snap.exists
-            ? MyUser.fromEntity(MyUserEntity.fromDocument(snap.data()!))
-            : null;
-      } on FirebaseException catch (e) {
-        print('[userRepo] Firestore error: ${e.code}'); // DEBUG
-        return null; // <- ne coupe plus le stream
-      }
+    // Écoute d'abord l'état FirebaseAuth…
+    return _firebaseAuth.userChanges().asyncExpand((fbUser) {
+      if (fbUser == null) return Stream.value(null);
+
+      // …puis écoute temps‑réel du document Firestore associé.
+      return usersCollection.doc(fbUser.uid).snapshots().map((snap) {
+        if (!snap.exists) {
+          // Pas encore de document ➜ on renvoie un profil minimal non‑nul
+          return MyUser(
+            userId: fbUser.uid,
+            email: fbUser.email ?? '',
+            name: fbUser.displayName ?? '',
+            age: 0,
+            description: '',
+            location: const {},
+            pictures: const [],
+          );
+        }
+        return MyUser.fromEntity(
+          MyUserEntity.fromDocument(snap.data()!),
+        );
+      });
     });
   }
 
+  /*───────────────────────────────────────────────────────────────
+   * AUTH ─ SIGN‑IN / SIGN‑UP / LOGOUT
+   *──────────────────────────────────────────────────────────────*/
   @override
   Future<void> signIn(String email, String password) async {
-    try {
-      // 1. Authentification Firebase
-      await _firebaseAuth.signInWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-
-      // 2. Création automatique d’un document user s’il n’existe pas
-      final uid = _firebaseAuth.currentUser!.uid;
-      final docRef = usersCollection.doc(uid);
-
-      if (!(await docRef.get()).exists) {
-        await docRef.set({
-          'userId': uid,
-          'email': email,
-          'name': '',
-          'age': 0,
-          'description': '',
-          'location': {},
-          'pictures': [],
-        });
-      }
-    } catch (e) {
-      log(e.toString());
-      rethrow;
-    }
+    // Aucune écriture Firestore ici : on suppose que le doc existe déjà
+    await _firebaseAuth.signInWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
   }
 
   @override
   Future<MyUser> signUp(MyUser myUser, String password) async {
-    try {
-      UserCredential user = await _firebaseAuth.createUserWithEmailAndPassword(
-          email: myUser.email, password: password);
+    final cred = await _firebaseAuth.createUserWithEmailAndPassword(
+      email: myUser.email,
+      password: password,
+    );
 
-      myUser = myUser.copyWith(userId: user.user!.uid);
+    final uid = cred.user!.uid;
 
-      return myUser;
-    } catch (e) {
-      log(e.toString());
-      rethrow;
-    }
+    // Crée immédiatement un document minimal pour activer le stream temps‑réel
+    await usersCollection.doc(uid).set({
+      'userId': uid,
+      'email': myUser.email,
+      'name': myUser.name,
+      'age': myUser.age,
+      'description': '',
+      'location': {},
+      'pictures': [],
+    });
+
+    return myUser.copyWith(userId: uid);
+  }
+
+  /*───────────────────────────────────────────────────────────────
+   *  SAVE / UPDATE PROFIL COMPLET
+   *──────────────────────────────────────────────────────────────*/
+  Future<void> saveUser(MyUser myUser) async {
+    final data = myUser.toEntity().toDocument()
+      ..removeWhere((_, v) => v == null);
+    await usersCollection.doc(myUser.userId).set(data, SetOptions(merge: true));
   }
 
   @override
-  Future<void> setUserData(MyUser myUser) async {
-    try {
-      await usersCollection
-          .doc(myUser.userId)
-          .set(myUser.toEntity().toDocument());
-    } catch (e) {
-      log(e.toString());
-      rethrow;
-    }
-  }
-
-  @override
-  Future<void> logOut() async {
-    await _firebaseAuth.signOut();
-  }
+  Future<void> setUserData(MyUser myUser) => saveUser(myUser);
 
   @override
   Future<MyUser> userSetup(MyUser myUser) async {
     try {
-      List<String> tempURL = [];
-
-      for (String picture in myUser.pictures) {
-        if (!picture.startsWith('https')) {
-          File imageFile = File(picture);
-          String imageName = basename(picture);
-          Reference firebaseStorageRef = FirebaseStorage.instance
-              .ref()
-              .child("users/${myUser.userId}/pictures/$imageName");
-          await firebaseStorageRef.putFile(imageFile);
-          String imageURL = await firebaseStorageRef.getDownloadURL();
-          tempURL.add(imageURL);
+      // Upload photos locales → URLs
+      final urls = <String>[];
+      for (final path in myUser.pictures.cast<String>()) {
+        if (path.startsWith('https')) {
+          urls.add(path);
+        } else {
+          final file = File(path);
+          final ref = FirebaseStorage.instance
+              .ref('users/${myUser.userId}/pictures/${basename(path)}');
+          await ref.putFile(file);
+          urls.add(await ref.getDownloadURL());
         }
       }
-      myUser.pictures
-          .removeWhere((element) => !(element as String).startsWith('http'));
-      myUser.pictures.addAll(tempURL);
 
-      await usersCollection.doc(myUser.userId).update(
-          {'description': myUser.description, 'pictures': myUser.pictures});
-
-      return myUser;
-    } catch (e) {
-      print(e.toString());
+      final userWithUrls = myUser.copyWith(pictures: urls);
+      await saveUser(userWithUrls);
+      return userWithUrls;
+    } catch (e, st) {
+      log('[userSetup] $e');
+      log('[userSetup] $st');
       rethrow;
     }
   }
 
   @override
   Future<void> setupLocation(double lat, double lng, MyUser myUser) async {
-    try {
-      await usersCollection.doc(myUser.userId).update({
-        'location': {'lat': lat, 'lng': lng}
-      });
-    } catch (e) {
-      log(e.toString());
-      rethrow;
-    }
+    await usersCollection.doc(myUser.userId).set({
+      'location': {'lat': lat, 'lng': lng},
+    }, SetOptions(merge: true));
+  }
+
+  Future<void> logOut() async {
+    await _firebaseAuth.signOut(); // ← OBLIGATOIRE
   }
 }

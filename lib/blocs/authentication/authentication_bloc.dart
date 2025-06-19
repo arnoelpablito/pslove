@@ -14,19 +14,34 @@ class AuthenticationBloc
 
   AuthenticationBloc({required this.userRepository})
     : super(const AuthenticationState.unknown()) {
-    _userSubscription = userRepository.user.listen((user) {
-      add(AuthenticationUserChanged(user));
-    });
-    on<AuthenticationUserChanged>((event, emit) {
-      print('[AuthBloc] event.user = ${event.user}'); // DEBUG
-      final myUser = event.user; // peut être nul
+    // Flux Firebase → AuthenticationUserChanged
+    _userSubscription = userRepository.user.listen(
+      (user) => add(AuthenticationUserChanged(user)),
+    );
 
+    /// Utilisateur changé (déjà présent dans ton code)
+    on<AuthenticationUserChanged>((event, emit) {
+      final myUser = event.user;
       if (myUser == null) {
         emit(const AuthenticationState.unauthenticated());
       } else {
         emit(AuthenticationState.authenticated(myUser));
       }
-      print('[AuthBloc] new state  = $state');
+    });
+
+    /// ────────────────────────────────────────────────────────────────
+    /// NOUVEAU : demande de déconnexion
+    /// ────────────────────────────────────────────────────────────────
+    on<AuthenticationLogoutRequested>((event, emit) async {
+      print('[Bloc] → emit unauthenticated');
+      emit(const AuthenticationState.unauthenticated());
+      await userRepository.logOut();
+      print(
+        '[Bloc] Firebase signOut terminé',
+      ); // -> FirebaseAuth.instance.signOut()
+      // Rien à émettre : le stream userRepository.user émettra `null`,
+      // ce qui déclenchera AuthenticationUserChanged(null) et
+      // mettra l’état à unauthenticated.
     });
   }
 
