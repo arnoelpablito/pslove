@@ -1,4 +1,4 @@
-// lib/src/likes_repo.dart – version sans orderBy pour éviter l'index composite
+// lib/src/likes_repo.dart – version mise à jour pour prise en charge de l'acceptation de Like
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'models/models.dart';
 import 'entities/entities.dart';
@@ -10,7 +10,8 @@ class LikesRepository {
   final FirebaseFirestore _db;
 
   // ---------------------------------------------------------------------------
-  // Create a like ----------------------------------------------------------------
+  // Create a like
+  // ---------------------------------------------------------------------------
   Future<void> sendLike(String fromUid, String toUid) async {
     final docRef = _db.collection('likes').doc('${fromUid}_${toUid}');
 
@@ -34,31 +35,34 @@ class LikesRepository {
   Stream<List<Like>> incomingLikes(String myUid) => _db
       .collection('likes')
       .where('toUid', isEqualTo: myUid)
-      //.orderBy('timestamp', descending: true) // supprimé pour éviter l'index
+      //.orderBy('timestamp', descending: true) // peut être réactivé avec index composite
       .snapshots()
       .map((query) => query.docs
           .map((doc) => Like.fromEntity(LikeEntity.fromDocument(doc.data())))
           .toList());
 
   // ---------------------------------------------------------------------------
-  // Accept or decline
+  // Accept a like: mise à jour du flag et rattachement au chat existant
   // ---------------------------------------------------------------------------
-  Future<String> acceptLike(Like like) async {
-    final chatRef = await _db.collection('chats').add({
-      'participants': [like.fromUid, like.toUid],
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-
-    await _db.collection('likes').doc('${like.fromUid}_${like.toUid}').update({
+  Future<void> acceptLike({
+    required String fromUid,
+    required String toUid,
+    required String chatId,
+  }) async {
+    final docId = '${fromUid}_$toUid';
+    await _db.collection('likes').doc(docId).update({
       'accepted': true,
-      'chatId': chatRef.id,
+      'chatId': chatId,
     });
-
-    return chatRef.id;
   }
 
-  Future<void> declineLike(Like like) =>
-      _db.collection('likes').doc('${like.fromUid}_${like.toUid}').delete();
+  // ---------------------------------------------------------------------------
+  // Decline a like
+  // ---------------------------------------------------------------------------
+  Future<void> declineLike(Like like) async {
+    final docId = '${like.fromUid}_${like.toUid}';
+    await _db.collection('likes').doc(docId).delete();
+  }
 
   // ---------------------------------------------------------------------------
   // hasLiked

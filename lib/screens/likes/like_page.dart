@@ -1,4 +1,3 @@
-// =========================  like_page.dart  =========================
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -7,8 +6,11 @@ import 'package:pslove/components/psl_top_bar.dart';
 import 'package:pslove/blocs/authentication/authentication_bloc.dart';
 import 'package:user_repository/user_repository.dart';
 
+import '../messages/messages.dart';
+import '../home/user_detail_screen.dart';
+
 /// ---------------------------------------------------------------------------
-/// Modèle de profil (vue) – simplifié pour l'affichage de LikePage
+///  Modèle de profil simplifié pour LikePage
 /// ---------------------------------------------------------------------------
 class Profile {
   final String firstName;
@@ -25,7 +27,7 @@ class Profile {
 }
 
 /// ---------------------------------------------------------------------------
-/// Carte affichant un utilisateur qui t'a liké
+///  Carte qui affiche un utilisateur qui t'a liké
 /// ---------------------------------------------------------------------------
 class ProfileFlashCard extends StatelessWidget {
   const ProfileFlashCard({super.key, required this.profile});
@@ -89,7 +91,7 @@ class ProfileFlashCard extends StatelessWidget {
 }
 
 /// ---------------------------------------------------------------------------
-/// Page des likes reçus – temps réel depuis Firestore
+///  Page listant les likes reçus en temps réel depuis Firestore
 /// ---------------------------------------------------------------------------
 class LikePage extends StatelessWidget {
   const LikePage({super.key});
@@ -97,14 +99,14 @@ class LikePage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final myUid = context.select<AuthenticationBloc, String?>(
-      (bloc) => bloc.state.user?.userId,
+      (b) => b.state.user?.userId,
     );
-
     if (myUid == null) {
       return const Center(child: CircularProgressIndicator());
     }
 
     final likesRepo = LikesRepository();
+    final chatRepo = ChatRepository();
     final scaffoldKey = GlobalKey<ScaffoldState>();
 
     return Scaffold(
@@ -117,40 +119,104 @@ class LikePage extends StatelessWidget {
       ),
       body: StreamBuilder<List<Like>>(
         stream: likesRepo.incomingLikes(myUid),
-        builder: (ctx, snap) {
-          // -------------------------------------------------------------
-          // DEBUG snapshot state
-          // -------------------------------------------------------------
-          print(
-            '[LikePage] Stream connState=${snap.connectionState} '
-            'hasData=${snap.hasData} hasError=${snap.hasError}',
-          );
-
+        builder: (_, snap) {
           if (!snap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           final likes = snap.data!;
-          print('[LikePage] Likes reçus = ${likes.length}');
-
           if (likes.isEmpty) {
             return const Center(
-              child: Text('Personne ne t\'a liké pour l\'instant'),
+              child: Text("Personne ne t'a liké pour l'instant"),
             );
           }
 
           return FutureBuilder<List<MyUser>>(
             future: _fetchProfiles(likes.map((l) => l.fromUid).toList()),
-            builder: (ctx, profSnap) {
+            builder: (_, profSnap) {
               if (profSnap.hasError) {
-                print('[LikePage] _fetchProfiles error: ${profSnap.error}');
-                return Center(child: Text('Erreur: ${profSnap.error}'));
+                return Center(child: Text('Erreur : ${profSnap.error}'));
               }
               if (!profSnap.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
+
               final users = profSnap.data!;
-              print('[LikePage] Profils récupérés = ${users.length}');
-              return _buildGrid(users);
+              return Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                child: GridView.builder(
+                  itemCount: users.length,
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 2,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    childAspectRatio: 0.72,
+                  ),
+                  itemBuilder: (_, i) {
+                    final u = users[i];
+                    final profile = Profile(
+                      firstName: u.name,
+                      age: u.age,
+                      university: u.university ?? '',
+                      photoUrl:
+                          u.pictures.isNotEmpty
+                              ? u.pictures.first as String
+                              : 'https://placehold.co/600x800?text=No+Image',
+                    );
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap:
+                          () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => UserDetailScreen(user: u),
+                            ),
+                          ),
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          ProfileFlashCard(profile: profile),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: CircleAvatar(
+                              backgroundColor: Colors.white70,
+                              child: IconButton(
+                                icon: const Icon(
+                                  Icons.message,
+                                  size: 20,
+                                  color: Colors.blue,
+                                ),
+                                onPressed: () async {
+                                  final chatId = await chatRepo.ensureChat(
+                                    myUid,
+                                    u.userId,
+                                  );
+                                  await likesRepo.acceptLike(
+                                    fromUid: u.userId,
+                                    toUid: myUid,
+                                    chatId: chatId,
+                                  );
+                                  if (context.mounted) {
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder:
+                                            (_) => ChatScreen(chatId: chatId),
+                                      ),
+                                    );
+                                  }
+                                },
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              );
             },
           );
         },
@@ -158,63 +224,25 @@ class LikePage extends StatelessWidget {
     );
   }
 
-  /* ------------------------------------------------------------------------
-   * Helpers
-   * ---------------------------------------------------------------------*/
   Future<List<MyUser>> _fetchProfiles(List<String> uids) async {
     final db = FirebaseFirestore.instance;
-    final List<MyUser> result = [];
-    try {
-      for (var i = 0; i < uids.length; i += 10) {
-        final chunk = uids.sublist(
-          i,
-          i + 10 > uids.length ? uids.length : i + 10,
-        );
-        final snap =
-            await db
-                .collection('users')
-                .where(FieldPath.documentId, whereIn: chunk)
-                .get();
-        result.addAll(
-          snap.docs.map(
-            (d) => MyUser.fromEntity(MyUserEntity.fromDocument(d.data())),
-          ),
-        );
-      }
-    } catch (e) {
-      print('[LikePage] _fetchProfiles exception: $e');
-    }
-    return result;
-  }
-
-  Widget _buildGrid(List<MyUser> users) {
-    final profiles =
-        users
-            .map(
-              (u) => Profile(
-                firstName: u.name,
-                age: u.age,
-                university: u.university ?? '',
-                photoUrl:
-                    u.pictures.isNotEmpty
-                        ? u.pictures.first as String
-                        : 'https://placehold.co/600x800?text=No+Image',
-              ),
-            )
-            .toList();
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: GridView.builder(
-        itemCount: profiles.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: 0.72,
+    final List<MyUser> out = [];
+    for (var i = 0; i < uids.length; i += 10) {
+      final chunk = uids.sublist(
+        i,
+        i + 10 > uids.length ? uids.length : i + 10,
+      );
+      final qs =
+          await db
+              .collection('users')
+              .where(FieldPath.documentId, whereIn: chunk)
+              .get();
+      out.addAll(
+        qs.docs.map(
+          (d) => MyUser.fromEntity(MyUserEntity.fromDocument(d.data())),
         ),
-        itemBuilder: (_, i) => ProfileFlashCard(profile: profiles[i]),
-      ),
-    );
+      );
+    }
+    return out;
   }
 }

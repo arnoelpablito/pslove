@@ -1,3 +1,6 @@
+import '../models/profile_prompt.dart';
+
+/// Entity représentant un utilisateur pour la couche de persistance / Firestore.
 class MyUserEntity {
   final String userId;
   final String email;
@@ -14,6 +17,9 @@ class MyUserEntity {
   final String? region;
   final String? university;
 
+  /// Nouveau : liste structurée de réponses aux questions "Hinge".
+  final List<ProfilePrompt> prompts;
+
   const MyUserEntity({
     required this.userId,
     required this.email,
@@ -27,11 +33,12 @@ class MyUserEntity {
     this.relationGoal,
     this.region,
     this.university,
+    this.prompts = const [],
   });
 
-  // -----------------------------------------------------------------------
-  // Sérialisation vers Firestore (Map<String, Object?>)
-  // -----------------------------------------------------------------------
+  // ---------------------------------------------------------------------
+  // Sérialisation vers Firestore
+  // ---------------------------------------------------------------------
   Map<String, Object?> toDocument() => {
         'userId': userId,
         'email': email,
@@ -45,11 +52,12 @@ class MyUserEntity {
         'relationGoal': relationGoal,
         'region': region,
         'university': university,
+        'prompts': prompts.map((p) => p.toMap()).toList(),
       };
 
-  // -----------------------------------------------------------------------
+  // ---------------------------------------------------------------------
   // Désérialisation depuis Firestore
-  // -----------------------------------------------------------------------
+  // ---------------------------------------------------------------------
   static MyUserEntity fromDocument(Map<String, dynamic> doc) => MyUserEntity(
         userId: doc['userId'] as String,
         email: doc['email'] as String,
@@ -63,5 +71,8 @@ class MyUserEntity {
         relationGoal: doc['relationGoal'] as String?,
         region: doc['region'] as String?,
         university: doc['university'] as String?,
+        prompts: (doc['prompts'] as List<dynamic>? ?? [])
+            .map((e) => ProfilePrompt.fromMap(Map<String, dynamic>.from(e)))
+            .toList(),
       );
 }

@@ -11,6 +11,7 @@ import 'package:pslove/blocs/setup_data_bloc/setup_data_bloc.dart';
 import 'package:pslove/screens/profile/add_photo_screen.dart';
 import '../../components/persistent_nav.dart';
 import 'package:pslove/components/psl_top_bar.dart';
+import 'package:user_repository/user_repository.dart';
 
 /// ---------------------------------------------------------------------------
 ///  PROFILE SCREEN – infos + questions Hinge
@@ -26,9 +27,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   // Photos en cours d'édition
   final List<String> _draftPictures = [];
 
-  // Contrôleur pour la bio courte
-  final TextEditingController _descCtrl = TextEditingController();
-
   // Clés pour récupérer les valeurs des sous‑widgets
   final GlobalKey<_InfoFormState> _infoKey = GlobalKey<_InfoFormState>();
   final GlobalKey<_DescriptionStepState> _descKey =
@@ -42,12 +40,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     super.initState();
     final user = context.read<AuthenticationBloc>().state.user!;
     _draftPictures.addAll(List<String>.from(user.pictures));
-    _descCtrl.text = user.description;
   }
 
   @override
   void dispose() {
-    _descCtrl.dispose();
     super.dispose();
   }
 
@@ -75,7 +71,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   //  Enregistrement : on crée un nouvel objet MyUser immuable (copyWith)
   // -------------------------------------------------------------------------
   void _onSave() {
-    // ---------- Validation --------------------------------------------------
+    // ---------- Validation (infos générales + photos) -----------------------
     final info = _infoKey.currentState?.getInfo() ?? {};
     final hasAllGeneral = info.keys.toSet().containsAll({
       'Genre',
@@ -86,27 +82,33 @@ class _ProfileScreenState extends State<ProfileScreen> {
     });
     final hasPhoto = _draftPictures.isNotEmpty;
 
-    if (!hasPhoto || !hasAllGeneral) {
+    // ---------- Réponses aux prompts ---------------------------------------
+    final promptMap = _descKey.currentState?.getResponses() ?? {};
+    final List<ProfilePrompt> promptList =
+        promptMap.entries
+            .where((e) => e.value.trim().isNotEmpty)
+            .map(
+              (e) => ProfilePrompt(
+                id:
+                    e.key.hashCode
+                        .toString(), // id stable : ici hash du libellé
+                question: e.key,
+                answer: e.value.trim(),
+              ),
+            )
+            .toList();
+    final hasPrompt = promptList.isNotEmpty;
+
+    if (!hasPhoto || !hasAllGeneral || !hasPrompt) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Ajoute au moins une photo, remplis toutes les infos générales et ajoute au moins une réponse aux questions.',
+            'Ajoute au moins une photo, remplis toutes les infos générales et réponds à au moins une question.',
           ),
         ),
       );
       return;
     }
-
-    // ---------- Description combinée ---------------------------------------
-    final promptMap = _descKey.currentState?.getResponses() ?? {};
-    final List<String> descLines = [];
-    promptMap.forEach((prompt, answer) {
-      final trimmed = answer.trim();
-      if (trimmed.isNotEmpty) {
-        descLines.add('$prompt $trimmed');
-      }
-    });
-    final combinedDescription = descLines.join('\n');
 
     // ---------- Construction du nouvel utilisateur ------------------------
     final current = context.read<AuthenticationBloc>().state.user!;
@@ -117,7 +119,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       relationGoal: info['Recherche'],
       region: info['Région'],
       university: info['Université'],
-      description: combinedDescription,
+      prompts: promptList, // <-- nouveau champ
     );
 
     // ---------- Persistance -------------------------------------------------
@@ -144,7 +146,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         listener: (context, state) {
           if (state is SetupDataSuccess) {
             final u = state.myUser;
-            if (u.pictures.isNotEmpty && u.description.isNotEmpty) {
+            if (u.pictures.isNotEmpty && u.prompts.isNotEmpty) {
               Navigator.of(context).pushReplacement(
                 MaterialPageRoute(builder: (_) => const PersistentTabScreen()),
               );

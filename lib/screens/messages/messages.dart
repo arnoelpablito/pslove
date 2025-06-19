@@ -1,161 +1,176 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:user_repository/user_repository.dart';
 
-/// ---------------------------------------------------------------------------
-/// 1) Modèle Conversation + données factices
-/// ---------------------------------------------------------------------------
-class Conversation {
-  final String name;
-  final String lastMessage;
-  final String time;
-  final int unread;
-  final String avatarUrl;
-
-  const Conversation({
-    required this.name,
-    required this.lastMessage,
-    required this.time,
-    required this.unread,
-    required this.avatarUrl,
-  });
-}
-
-const _conversations = <Conversation>[
-  Conversation(
-    name: 'Alice',
-    lastMessage: 'On se voit demain ? 🤗',
-    time: '15:42',
-    unread: 2,
-    avatarUrl: 'https://i.pravatar.cc/150?img=5',
-  ),
-  Conversation(
-    name: 'Bob',
-    lastMessage: 'Parfait, à tout à l’heure !',
-    time: '14:10',
-    unread: 0,
-    avatarUrl: 'https://i.pravatar.cc/150?img=3',
-  ),
-  Conversation(
-    name: 'Claire',
-    lastMessage: 'Merci pour les photos 😍',
-    time: 'Hier',
-    unread: 1,
-    avatarUrl: 'https://i.pravatar.cc/150?img=32',
-  ),
-];
-
-/// ---------------------------------------------------------------------------
-/// 2) Couleurs et styles communs
-/// ---------------------------------------------------------------------------
-const kPrimaryBlue = Color(0xFF1D4596);
-const kLightBlue   = Color(0xFFCFE6F7);
-
-TextStyle _poppins(
-  double size, {
-  FontWeight weight = FontWeight.w400,
-  Color color = Colors.black,
-}) =>
-    GoogleFonts.poppins(fontSize: size, fontWeight: weight, color: color);
-
-/// ---------------------------------------------------------------------------
-/// 3) Écran « Messages » (liste de conversations)
-/// ---------------------------------------------------------------------------
+/// ------------------------------------------------------------
+/// Écran « Messages » : liste de toutes les conversations.
+/// ------------------------------------------------------------
 class MessagesPage extends StatelessWidget {
   const MessagesPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final chatRepo = ChatRepository();
     return Scaffold(
-      // ═══════════════════  APP BAR  ═══════════════════
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        automaticallyImplyLeading: false,          // on définit le leading nous-mêmes
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          color: kPrimaryBlue,
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        centerTitle: true,
-        title: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: kLightBlue,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Text(
-            'Messages',
-            style: _poppins(20, weight: FontWeight.w600, color: kPrimaryBlue),
-          ),
-        ),
-      ),
+      appBar: _buildAppBar(context),
+      body: StreamBuilder<List<ConversationSummary>>(
+        stream: chatRepo.myConversations(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          final conversations = snapshot.data ?? const [];
+          if (conversations.isEmpty) {
+            return _buildEmptyState(context);
+          }
 
-      // ═══════════════════  LISTE  ═══════════════════
-      body: ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: _conversations.length,
-        separatorBuilder: (_, __) => const Divider(indent: 72, height: 0),
-        itemBuilder: (context, index) {
-          final conv = _conversations[index];
-          return ListTile(
-            leading: CircleAvatar(
-              backgroundImage: NetworkImage(conv.avatarUrl),
-              radius: 28,
-            ),
-            title: Text(
-              conv.name,
-              style: _poppins(16, weight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              conv.lastMessage,
-              style: _poppins(14, color: Colors.grey[700]!),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            trailing: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  conv.time,
-                  style: _poppins(
-                    12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (conv.unread > 0) ...[
-                  const SizedBox(height: 4),
-                  Container(
-                    padding: const EdgeInsets.all(6),
-                    decoration: const BoxDecoration(
-                      color: kPrimaryBlue,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Text(
-                      conv.unread.toString(),
-                      style: _poppins(12, color: Colors.white),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => ChatScreen(contact: conv),
-              ),
-            ),
+          return ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: conversations.length,
+            separatorBuilder: (_, __) => const Divider(indent: 72, height: 0),
+            itemBuilder: (context, index) {
+              final summary = conversations[index];
+              return _ConversationTile(
+                key: ValueKey(summary.chatId),
+                summary: summary,
+              );
+            },
           );
         },
       ),
     );
   }
+
+  /// ------------------- Widgets utilitaires -------------------
+  PreferredSizeWidget _buildAppBar(BuildContext context) {
+    return AppBar(
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      automaticallyImplyLeading: false,
+      leading: IconButton(
+        icon: const Icon(Icons.arrow_back),
+        onPressed: () => Navigator.of(context).pop(),
+      ),
+      centerTitle: true,
+      title: Text(
+        'Messages',
+        style: GoogleFonts.poppins(
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).primaryColor,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context) {
+    return Center(
+      child: Text(
+        'Aucune conversation pour le moment',
+        style: GoogleFonts.poppins(fontSize: 16),
+      ),
+    );
+  }
 }
 
-/// ---------------------------------------------------------------------------
-/// 4) Écran « Chat » (détails d’une conversation)
-/// ---------------------------------------------------------------------------
+/// ----------------------------------------------------------------
+/// Tile affichant un résumé de conversation (avatar + nom + aperçu)
+/// ----------------------------------------------------------------
+class _ConversationTile extends StatelessWidget {
+  final ConversationSummary summary;
+  const _ConversationTile({Key? key, required this.summary}) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    // ⚡️ On écoute en direct le document utilisateur pour réagir aux changements
+    return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+      stream:
+          FirebaseFirestore.instance
+              .collection('users')
+              .doc(summary.otherUid)
+              .snapshots(),
+      builder: (context, snap) {
+        // Valeurs par défaut (fallback) si le doc n'existe pas/plus
+        String displayName = summary.otherUid;
+        Widget avatar = _initialsAvatar(displayName);
+
+        if (snap.hasData && snap.data!.data() != null) {
+          final data = snap.data!.data()!;
+          displayName = data['name'] as String? ?? displayName;
+          final pics = data['pictures'] as List?;
+          if (pics != null && pics.isNotEmpty) {
+            avatar = CircleAvatar(
+              backgroundImage: NetworkImage(pics.first as String),
+              radius: 28,
+            );
+          }
+        }
+
+        return ListTile(
+          leading: avatar,
+          title: Text(
+            displayName,
+            style: GoogleFonts.poppins(
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          subtitle: Text(
+            summary.lastMessage,
+            style: GoogleFonts.poppins(fontSize: 14, color: Colors.grey[700]),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: Text(
+            _formatTime(summary.updatedAt),
+            style: GoogleFonts.poppins(
+              fontSize: 12,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          onTap:
+              () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => ChatScreen(chatId: summary.chatId),
+                ),
+              ),
+        );
+      },
+    );
+  }
+
+  /// Avatar avec les initiales (fallback)
+  Widget _initialsAvatar(String name) {
+    return CircleAvatar(
+      radius: 28,
+      child: Text(
+        name.substring(0, 2).toUpperCase(),
+        style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  /// Formate la date comme dans iOS/WhatsApp : HH:mm, Hier, ou dd/MM/yyyy
+  String _formatTime(DateTime dt) {
+    final now = DateTime.now();
+    final diff = now.difference(dt);
+    if (diff.inDays == 0) {
+      return '${dt.hour.toString().padLeft(2, '0')}:${dt.minute.toString().padLeft(2, '0')}';
+    } else if (diff.inDays == 1) {
+      return 'Hier';
+    }
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}/${dt.year}';
+  }
+}
+
+/// --------------------------------------
+/// Écran « Chat » (détails d’une conversation)
+/// --------------------------------------
 class ChatScreen extends StatefulWidget {
-  final Conversation contact;
-  const ChatScreen({super.key, required this.contact});
+  final String chatId;
+  const ChatScreen({super.key, required this.chatId});
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -163,101 +178,81 @@ class ChatScreen extends StatefulWidget {
 
 class _ChatScreenState extends State<ChatScreen> {
   final _controller = TextEditingController();
+  final _scrollController = ScrollController();
+  late final ChatRepository _chatRepo;
 
-  /// Messages fictifs
-  final List<_Message> _messages = [
-    _Message(senderMe: false, text: 'Salut ! 🎉'),
-    _Message(senderMe: true, text: 'Hello, comment ça va ?'),
-    _Message(senderMe: false, text: 'Très bien et toi ?'),
-  ];
+  @override
+  void initState() {
+    super.initState();
+    _chatRepo = ChatRepository();
+  }
 
-  /// Couleur unique pour les bulles
-  static const Color bubbleColor = Color(0xFFC9E7F9);
+  @override
+  void dispose() {
+    _controller.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final currentUid = FirebaseAuth.instance.currentUser!.uid;
     return Scaffold(
-      // ────────── APP BAR ──────────
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: Colors.transparent,
-        iconTheme: const IconThemeData(color: kPrimaryBlue),
-        titleSpacing: 0,
-        title: Row(
-          children: [
-            CircleAvatar(
-              backgroundImage: NetworkImage(widget.contact.avatarUrl),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              widget.contact.name,
-              style: _poppins(18, weight: FontWeight.w600, color: kPrimaryBlue),
-            ),
-          ],
-        ),
-      ),
-
-      // ────────── BODY ──────────
+      appBar: _chatAppBar(context),
       body: Column(
         children: [
-          // ----- liste de messages -----
+          // ----------------------- Liste de messages -----------------------
           Expanded(
-            child: ListView.builder(
-              padding: const EdgeInsets.all(16),
-              reverse: true,
-              itemCount: _messages.length,
-              itemBuilder: (context, index) {
-                final msg = _messages[_messages.length - 1 - index];
-                final align =
-                    msg.senderMe ? Alignment.centerRight : Alignment.centerLeft;
-
-                final radius = BorderRadius.only(
-                  topLeft: const Radius.circular(20),
-                  topRight: const Radius.circular(20),
-                  bottomLeft:
-                      msg.senderMe ? const Radius.circular(20) : Radius.zero,
-                  bottomRight:
-                      msg.senderMe ? Radius.zero : const Radius.circular(20),
-                );
-
-                return Align(
-                  alignment: align,
-                  child: Container(
-                    margin: const EdgeInsets.symmetric(vertical: 4),
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 8),
-                    constraints: BoxConstraints(
-                      maxWidth: MediaQuery.of(context).size.width * 0.7,
-                    ),
-                    decoration: BoxDecoration(
-                      color: bubbleColor,
-                      borderRadius: radius,
-                    ),
+            child: StreamBuilder<List<Map<String, dynamic>>>(
+              stream: _chatRepo.messagesStream(widget.chatId),
+              builder: (context, snap) {
+                if (!snap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                final msgs = snap.data!;
+                if (msgs.isEmpty) {
+                  return Center(
                     child: Text(
-                      msg.text,
-                      style: _poppins(15),
+                      'Aucun message pour le moment',
+                      style: GoogleFonts.poppins(fontSize: 14),
                     ),
-                  ),
+                  );
+                }
+
+                return ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.all(16),
+                  reverse: true, // Les plus récents en bas
+                  itemCount: msgs.length,
+                  itemBuilder: (context, index) {
+                    final msg = msgs[msgs.length - 1 - index];
+                    final isMe = msg['sender'] == currentUid;
+                    return _MessageBubble(
+                      text: msg['text'] as String,
+                      isMe: isMe,
+                    );
+                  },
                 );
               },
             ),
           ),
 
-          // ----- barre de saisie -----
+          // ----------------------- Zone de saisie -----------------------
           SafeArea(
-            minimum:
-                const EdgeInsets.only(left: 12, right: 12, bottom: 12, top: 4),
+            minimum: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: Row(
               children: [
-                Flexible(
+                Expanded(
                   child: TextField(
                     controller: _controller,
-                    style: _poppins(15),
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _sendMessage(),
                     decoration: InputDecoration(
                       hintText: 'Message…',
-                      hintStyle: _poppins(15, color: Colors.grey),
                       contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 10),
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
                       filled: true,
                       fillColor: Theme.of(context).colorScheme.surfaceVariant,
                       border: OutlineInputBorder(
@@ -270,18 +265,10 @@ class _ChatScreenState extends State<ChatScreen> {
                 const SizedBox(width: 8),
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: kPrimaryBlue,
+                  backgroundColor: Theme.of(context).primaryColor,
                   child: IconButton(
-                    icon: const Icon(Icons.arrow_upward_rounded,
-                        color: Colors.white),
-                    onPressed: () {
-                      final text = _controller.text.trim();
-                      if (text.isEmpty) return;
-                      setState(() {
-                        _messages.add(_Message(senderMe: true, text: text));
-                      });
-                      _controller.clear();
-                    },
+                    icon: const Icon(Icons.send, color: Colors.white),
+                    onPressed: _sendMessage,
                   ),
                 ),
               ],
@@ -291,13 +278,68 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+
+  PreferredSizeWidget _chatAppBar(BuildContext context) {
+    return AppBar(
+      elevation: 0,
+      backgroundColor: Colors.transparent,
+      iconTheme: IconThemeData(color: Theme.of(context).primaryColor),
+      title: Text(
+        'Discussion',
+        style: GoogleFonts.poppins(
+          fontSize: 18,
+          fontWeight: FontWeight.w600,
+          color: Theme.of(context).primaryColor,
+        ),
+      ),
+    );
+  }
+
+  void _sendMessage() {
+    final text = _controller.text.trim();
+    if (text.isEmpty) return;
+    _chatRepo.sendMessage(widget.chatId, text);
+    _controller.clear();
+    _scrollController.animateTo(
+      0, // se replace en bas
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOut,
+    );
+  }
 }
 
-/// ---------------------------------------------------------------------------
-/// 5) Modèle interne pour chaque message
-/// ---------------------------------------------------------------------------
-class _Message {
-  final bool senderMe;
+/// ---------------------------------------------
+/// Bulle de message (bleu clair pour tous, alignée)
+/// ---------------------------------------------
+class _MessageBubble extends StatelessWidget {
   final String text;
-  _Message({required this.senderMe, required this.text});
+  final bool isMe;
+  const _MessageBubble({required this.text, required this.isMe});
+
+  @override
+  Widget build(BuildContext context) {
+    final align = isMe ? Alignment.centerRight : Alignment.centerLeft;
+    final radius = BorderRadius.only(
+      topLeft: const Radius.circular(20),
+      topRight: const Radius.circular(20),
+      bottomLeft: isMe ? const Radius.circular(20) : Radius.zero,
+      bottomRight: isMe ? Radius.zero : const Radius.circular(20),
+    );
+
+    return Align(
+      alignment: align,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.of(context).size.width * 0.7,
+        ),
+        decoration: BoxDecoration(
+          color: const Color(0xFFC9E7F9),
+          borderRadius: radius,
+        ),
+        child: Text(text, style: GoogleFonts.poppins(fontSize: 15)),
+      ),
+    );
+  }
 }

@@ -1,4 +1,5 @@
 import '../entities/entities.dart';
+import 'profile_prompt.dart';
 
 /// Modèle applicatif représentant un utilisateur (couche métier).
 class MyUser {
@@ -17,7 +18,10 @@ class MyUser {
   final String? region; // Région ou ville principale
   final String? university; // Établissement / cursus
 
-  // Profil public
+  /// Réponses Hinge (tableau d'objets)
+  final List<ProfilePrompt> prompts;
+
+  // Profil public (bio courte)
   String description;
   final Map<String, dynamic> location; // lat/lng + city, etc.
 
@@ -34,6 +38,7 @@ class MyUser {
     this.relationGoal,
     this.region,
     this.university,
+    this.prompts = const [],
   });
 
   // -------------------------------------------------------------------------
@@ -41,6 +46,7 @@ class MyUser {
   // -------------------------------------------------------------------------
   bool get isProfileComplete =>
       pictures.isNotEmpty &&
+      prompts.isNotEmpty &&
       gender != null &&
       sexualOrientation != null &&
       relationGoal != null &&
@@ -55,6 +61,7 @@ class MyUser {
     description: '',
     location: {},
     pictures: [],
+    prompts: const [],
   );
 
   MyUser copyWith({
@@ -70,6 +77,7 @@ class MyUser {
     String? relationGoal,
     String? region,
     String? university,
+    List<ProfilePrompt>? prompts,
   }) {
     return MyUser(
       userId: userId ?? this.userId,
@@ -84,6 +92,7 @@ class MyUser {
       relationGoal: relationGoal ?? this.relationGoal,
       region: region ?? this.region,
       university: university ?? this.university,
+      prompts: prompts ?? this.prompts,
     );
   }
 
@@ -103,6 +112,7 @@ class MyUser {
         relationGoal: relationGoal,
         region: region,
         university: university,
+        prompts: prompts,
       );
 
   static MyUser fromEntity(MyUserEntity e) => MyUser(
@@ -118,5 +128,6 @@ class MyUser {
         relationGoal: e.relationGoal,
         region: e.region,
         university: e.university,
+        prompts: e.prompts,
       );
 }

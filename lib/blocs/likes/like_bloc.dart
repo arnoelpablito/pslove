@@ -8,7 +8,7 @@ part 'like_state.dart';
 
 class LikeBloc extends Bloc<LikeEvent, LikeState> {
   final LikesRepository likesRepo;
-  final AuthenticationBloc auth; // pour récupérer current uid
+  final AuthenticationBloc auth;
 
   LikeBloc({required this.likesRepo, required this.auth})
     : super(LikeInitial()) {
@@ -30,7 +30,15 @@ class LikeBloc extends Bloc<LikeEvent, LikeState> {
     // -----------------------------------------------------------------------
     on<AcceptLikePressed>((e, emit) async {
       try {
-        await likesRepo.acceptLike(e.like);
+        // e.like.chatId doit être renseigné avant de dispatcher cet événement
+        final fromUid = e.like.fromUid;
+        final toUid = e.like.toUid;
+        final chatId = e.like.chatId!;
+        await likesRepo.acceptLike(
+          fromUid: fromUid,
+          toUid: toUid,
+          chatId: chatId,
+        );
         emit(LikeActionSuccess());
       } catch (err) {
         emit(LikeActionError(err));
