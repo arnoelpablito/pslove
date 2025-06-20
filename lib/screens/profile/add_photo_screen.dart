@@ -37,13 +37,17 @@ class _AddPhotoScreenState extends State<AddPhotoScreen> {
         aspectRatio: const CropAspectRatio(ratioX: 9, ratioY: 16),
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Rogner l\'image',
-            toolbarColor: Theme.of(context).colorScheme.primary,
-            toolbarWidgetColor: Colors.white,
+            toolbarTitle: "Rogner l'image",
+            toolbarColor: Colors.transparent,        // ← fond BLEU CLAIR
+            toolbarWidgetColor: kPrimaryBlue, // ← icônes + texte BLEU FONCÉ
+            statusBarColor: kLightBlue,       // (optionnel) même teinte pour la barre système
           ),
-          IOSUiSettings(title: 'Crop'),
+          IOSUiSettings(
+            title: "Rogner l'image",          // iOS n'expose pas la couleur, mais on garde le titre
+          ),
         ],
       );
+
 
       if (cropped != null) {
         _images.add(cropped.path);

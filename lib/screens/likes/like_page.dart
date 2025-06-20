@@ -35,10 +35,9 @@ class ProfileFlashCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final imageProvider =
-        profile.photoUrl.startsWith('http')
-            ? NetworkImage(profile.photoUrl)
-            : AssetImage(profile.photoUrl) as ImageProvider;
+    final imageProvider = profile.photoUrl.startsWith('http')
+        ? NetworkImage(profile.photoUrl)
+        : AssetImage(profile.photoUrl) as ImageProvider;
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -134,7 +133,7 @@ class LikePage extends StatelessWidget {
             future: _fetchProfiles(likes.map((l) => l.fromUid).toList()),
             builder: (_, profSnap) {
               if (profSnap.hasError) {
-                return Center(child: Text('Erreur : ${profSnap.error}'));
+                return Center(child: Text('Erreur : ${profSnap.error}'));
               }
               if (!profSnap.hasData) {
                 return const Center(child: CircularProgressIndicator());
@@ -142,10 +141,7 @@ class LikePage extends StatelessWidget {
 
               final users = profSnap.data!;
               return Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 8,
-                ),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 child: GridView.builder(
                   itemCount: users.length,
                   gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -160,35 +156,36 @@ class LikePage extends StatelessWidget {
                       firstName: u.name,
                       age: u.age,
                       university: u.university ?? '',
-                      photoUrl:
-                          u.pictures.isNotEmpty
-                              ? u.pictures.first as String
-                              : 'https://placehold.co/600x800?text=No+Image',
+                      photoUrl: u.pictures.isNotEmpty
+                          ? u.pictures.first as String
+                          : 'https://placehold.co/600x800?text=No+Image',
                     );
 
                     return InkWell(
                       borderRadius: BorderRadius.circular(20),
-                      onTap:
-                          () => Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => UserDetailScreen(user: u),
-                            ),
-                          ),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(builder: (_) => UserDetailScreen(user: u)),
+                      ),
                       child: Stack(
                         fit: StackFit.expand,
                         children: [
                           ProfileFlashCard(profile: profile),
+
+                          // ---------- bouton mail, rond, fond transparent ----------
                           Positioned(
-                            top: 8,
-                            right: 8,
-                            child: CircleAvatar(
-                              backgroundColor: Colors.white70,
+                            top: 12,
+                            right: 12,
+                            child: Material(
+                              color: const Color(0xFFD0E8FF), // bleu clair
+                              shape: const CircleBorder(),
+                              clipBehavior: Clip.hardEdge,
                               child: IconButton(
-                                icon: const Icon(
-                                  Icons.message,
-                                  size: 20,
-                                  color: Colors.blue,
+                                icon: Icon(
+                                  Icons.mail,
+                                  size: 26,
+                                  color: Theme.of(context).primaryColor, // bleu foncé
                                 ),
+                                splashRadius: 24,
                                 onPressed: () async {
                                   final chatId = await chatRepo.ensureChat(
                                     myUid,
@@ -202,8 +199,10 @@ class LikePage extends StatelessWidget {
                                   if (context.mounted) {
                                     Navigator.of(context).push(
                                       MaterialPageRoute(
-                                        builder:
-                                            (_) => ChatScreen(chatId: chatId),
+                                        builder: (_) => ChatScreen(
+                                          chatId: chatId,
+                                          otherUid: u.userId,
+                                        ),
                                       ),
                                     );
                                   }
@@ -228,15 +227,11 @@ class LikePage extends StatelessWidget {
     final db = FirebaseFirestore.instance;
     final List<MyUser> out = [];
     for (var i = 0; i < uids.length; i += 10) {
-      final chunk = uids.sublist(
-        i,
-        i + 10 > uids.length ? uids.length : i + 10,
-      );
-      final qs =
-          await db
-              .collection('users')
-              .where(FieldPath.documentId, whereIn: chunk)
-              .get();
+      final chunk = uids.sublist(i, i + 10 > uids.length ? uids.length : i + 10);
+      final qs = await db
+          .collection('users')
+          .where(FieldPath.documentId, whereIn: chunk)
+          .get();
       out.addAll(
         qs.docs.map(
           (d) => MyUser.fromEntity(MyUserEntity.fromDocument(d.data())),

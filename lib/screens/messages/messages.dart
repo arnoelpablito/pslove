@@ -5,7 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:user_repository/user_repository.dart';
 
 /// ------------------------------------------------------------
-/// Écran « Messages » : liste de toutes les conversations.
+/// Écran « Messages » : liste de toutes les conversations.
 /// ------------------------------------------------------------
 class MessagesPage extends StatelessWidget {
   const MessagesPage({super.key});
@@ -45,21 +45,40 @@ class MessagesPage extends StatelessWidget {
 
   /// ------------------- Widgets utilitaires -------------------
   PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      elevation: 0,
-      backgroundColor: Colors.transparent,
-      automaticallyImplyLeading: false,
-      leading: IconButton(
-        icon: const Icon(Icons.arrow_back),
-        onPressed: () => Navigator.of(context).pop(),
-      ),
-      centerTitle: true,
-      title: Text(
-        'Messages',
-        style: GoogleFonts.poppins(
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-          color: Theme.of(context).primaryColor,
+    final primary = Theme.of(context).primaryColor;
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: AppBar(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        automaticallyImplyLeading: false,
+        toolbarHeight: 56,
+        title: Stack(
+          alignment: Alignment.center,
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: IconButton(
+                icon: Icon(Icons.arrow_back, color: primary, size: 22),
+                onPressed: () => Navigator.of(context).pop(),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD0E8FF),
+                borderRadius: BorderRadius.circular(32),
+              ),
+              child: Text(
+                'Messages',
+                style: GoogleFonts.poppins(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: primary,
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -84,15 +103,12 @@ class _ConversationTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // ⚡️ On écoute en direct le document utilisateur pour réagir aux changements
     return StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
-      stream:
-          FirebaseFirestore.instance
-              .collection('users')
-              .doc(summary.otherUid)
-              .snapshots(),
+      stream: FirebaseFirestore.instance
+          .collection('users')
+          .doc(summary.otherUid)
+          .snapshots(),
       builder: (context, snap) {
-        // Valeurs par défaut (fallback) si le doc n'existe pas/plus
         String displayName = summary.otherUid;
         Widget avatar = _initialsAvatar(displayName);
 
@@ -130,18 +146,19 @@ class _ConversationTile extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          onTap:
-              () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ChatScreen(chatId: summary.chatId),
-                ),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => ChatScreen(
+                chatId: summary.chatId,
+                otherUid: summary.otherUid,
               ),
+            ),
+          ),
         );
       },
     );
   }
 
-  /// Avatar avec les initiales (fallback)
   Widget _initialsAvatar(String name) {
     return CircleAvatar(
       radius: 28,
@@ -152,7 +169,6 @@ class _ConversationTile extends StatelessWidget {
     );
   }
 
-  /// Formate la date comme dans iOS/WhatsApp : HH:mm, Hier, ou dd/MM/yyyy
   String _formatTime(DateTime dt) {
     final now = DateTime.now();
     final diff = now.difference(dt);
@@ -166,11 +182,16 @@ class _ConversationTile extends StatelessWidget {
 }
 
 /// --------------------------------------
-/// Écran « Chat » (détails d’une conversation)
+/// Écran « Chat » (détails d’une conversation)
 /// --------------------------------------
 class ChatScreen extends StatefulWidget {
   final String chatId;
-  const ChatScreen({super.key, required this.chatId});
+  final String otherUid;
+  const ChatScreen({
+    super.key,
+    required this.chatId,
+    required this.otherUid,
+  });
 
   @override
   State<ChatScreen> createState() => _ChatScreenState();
@@ -201,7 +222,6 @@ class _ChatScreenState extends State<ChatScreen> {
       appBar: _chatAppBar(context),
       body: Column(
         children: [
-          // ----------------------- Liste de messages -----------------------
           Expanded(
             child: StreamBuilder<List<Map<String, dynamic>>>(
               stream: _chatRepo.messagesStream(widget.chatId),
@@ -222,7 +242,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 return ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.all(16),
-                  reverse: true, // Les plus récents en bas
+                  reverse: true,
                   itemCount: msgs.length,
                   itemBuilder: (context, index) {
                     final msg = msgs[msgs.length - 1 - index];
@@ -236,8 +256,6 @@ class _ChatScreenState extends State<ChatScreen> {
               },
             ),
           ),
-
-          // ----------------------- Zone de saisie -----------------------
           SafeArea(
             minimum: const EdgeInsets.fromLTRB(12, 4, 12, 12),
             child: Row(
@@ -249,6 +267,10 @@ class _ChatScreenState extends State<ChatScreen> {
                     onSubmitted: (_) => _sendMessage(),
                     decoration: InputDecoration(
                       hintText: 'Message…',
+                      hintStyle: GoogleFonts.poppins(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                      ),
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 10,
@@ -280,17 +302,34 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   PreferredSizeWidget _chatAppBar(BuildContext context) {
-    return AppBar(
-      elevation: 0,
-      backgroundColor: Colors.transparent,
-      iconTheme: IconThemeData(color: Theme.of(context).primaryColor),
-      title: Text(
-        'Discussion',
-        style: GoogleFonts.poppins(
-          fontSize: 18,
-          fontWeight: FontWeight.w600,
-          color: Theme.of(context).primaryColor,
-        ),
+    final primary = Theme.of(context).primaryColor;
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(56),
+      child: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection('users')
+            .doc(widget.otherUid)
+            .snapshots(),
+        builder: (context, snap) {
+          String title = widget.otherUid;
+          if (snap.hasData && snap.data!.data() != null) {
+            final data = snap.data!.data()!;
+            title = data['name'] as String? ?? title;
+          }
+          return AppBar(
+            elevation: 0,
+            backgroundColor: Colors.transparent,
+            iconTheme: IconThemeData(color: primary),
+            title: Text(
+              title,
+              style: GoogleFonts.poppins(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: primary,
+              ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -301,7 +340,7 @@ class _ChatScreenState extends State<ChatScreen> {
     _chatRepo.sendMessage(widget.chatId, text);
     _controller.clear();
     _scrollController.animateTo(
-      0, // se replace en bas
+      0,
       duration: const Duration(milliseconds: 300),
       curve: Curves.easeOut,
     );
@@ -309,7 +348,9 @@ class _ChatScreenState extends State<ChatScreen> {
 }
 
 /// ---------------------------------------------
-/// Bulle de message (bleu clair pour tous, alignée)
+/// Bulle de message :
+/// - Bleu clair pour les messages envoyés (isMe = true)
+/// - Blanc pour les messages reçus (isMe = false)
 /// ---------------------------------------------
 class _MessageBubble extends StatelessWidget {
   final String text;
@@ -335,10 +376,13 @@ class _MessageBubble extends StatelessWidget {
           maxWidth: MediaQuery.of(context).size.width * 0.7,
         ),
         decoration: BoxDecoration(
-          color: const Color(0xFFC9E7F9),
+          color: isMe ? const Color(0xFFC9E7F9) : Colors.white,
           borderRadius: radius,
         ),
-        child: Text(text, style: GoogleFonts.poppins(fontSize: 15)),
+        child: Text(
+          text,
+          style: GoogleFonts.poppins(fontSize: 15),
+        ),
       ),
     );
   }

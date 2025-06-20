@@ -13,6 +13,9 @@ import '../../components/persistent_nav.dart';
 import 'package:pslove/components/psl_top_bar.dart';
 import 'package:user_repository/user_repository.dart';
 
+const kPrimaryBlue = Color(0xFF1D4596);
+const kLightBlue   = Color(0xFFCFE6F7);
+
 /// ---------------------------------------------------------------------------
 ///  PROFILE SCREEN – infos + questions Hinge
 /// ---------------------------------------------------------------------------
@@ -140,7 +143,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       floatingActionButton: FloatingActionButton(
         onPressed: _onSave,
-        child: const Icon(Icons.check_rounded, size: 28, color: Colors.white),
+        backgroundColor: kLightBlue,
+        child: const Icon(Icons.check_rounded, size: 34, color: kPrimaryBlue),
       ),
       body: BlocConsumer<SetupDataBloc, SetupDataState>(
         listener: (context, state) {
@@ -246,43 +250,44 @@ class _PhotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final hasPhoto = pictures.isNotEmpty && index < pictures.length;
+
     return GestureDetector(
       onTap: !hasPhoto ? onAdd : null,
       child: Stack(
         children: [
+          // -------- vignette photo ou cadre pointillé --------
           Padding(
             padding: const EdgeInsets.all(5.0),
-            child:
-                hasPhoto
-                    ? Container(
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(8),
-                        color: Colors.grey.shade300,
-                        image: DecorationImage(
-                          fit: BoxFit.cover,
-                          image:
-                              pictures[index].startsWith('https')
-                                  ? NetworkImage(pictures[index])
-                                  : FileImage(File(pictures[index]))
-                                      as ImageProvider,
-                        ),
-                      ),
-                    )
-                    : DottedBorder(
-                      color: Colors.grey.shade700,
-                      borderType: BorderType.RRect,
-                      radius: const Radius.circular(8),
-                      dashPattern: const [6, 6, 6, 6],
-                      padding: EdgeInsets.zero,
-                      strokeWidth: 2,
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(8),
-                        ),
+            child: hasPhoto
+                ? Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      color: Colors.grey.shade300,
+                      image: DecorationImage(
+                        fit: BoxFit.cover,
+                        image: pictures[index].startsWith('https')
+                            ? NetworkImage(pictures[index])
+                            : FileImage(File(pictures[index]))
+                                as ImageProvider,
                       ),
                     ),
+                  )
+                : DottedBorder(
+                    color: Colors.grey.shade700,
+                    borderType: BorderType.RRect,
+                    radius: const Radius.circular(8),
+                    dashPattern: const [6, 6],
+                    strokeWidth: 2,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                  ),
           ),
+
+          // -------- bouton + ou croix --------
           Align(
             alignment: Alignment.bottomRight,
             child: Material(
@@ -296,25 +301,19 @@ class _PhotoTile extends StatelessWidget {
                   height: 30,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color:
-                        hasPhoto
-                            ? Colors.white
-                            : Theme.of(context).colorScheme.primary,
+                    color: hasPhoto ? Colors.white : kLightBlue,   // 🔵 fond bleu clair
                     border: hasPhoto ? Border.all(color: Colors.grey) : null,
                   ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(5.0),
-                    child:
-                        hasPhoto
-                            ? Image.asset(
-                              'assets/icons/clear.png',
-                              color: Colors.grey,
-                            )
-                            : Image.asset(
-                              'assets/icons/add.png',
-                              color: Colors.white,
-                            ),
-                  ),
+                  padding: const EdgeInsets.all(5),
+                  child: hasPhoto
+                      ? Image.asset(
+                          'assets/icons/clear.png',
+                          color: Colors.grey,
+                        )
+                      : Image.asset(
+                          'assets/icons/add.png',
+                          color: kPrimaryBlue,                     // 🔵 plus bleu foncé
+                        ),
                 ),
               ),
             ),
@@ -324,6 +323,7 @@ class _PhotoTile extends StatelessWidget {
     );
   }
 }
+
 
 /// ---------------------------------------------------------------------------
 ///  INFO FORM – Genre, Orientation, Objectif, Région, Université

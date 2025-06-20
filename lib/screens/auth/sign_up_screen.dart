@@ -2,6 +2,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:user_repository/user_repository.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
 import '/components/my_text_field.dart';
 import '/blocs/sign_up/sign_up_bloc.dart';
 
@@ -30,281 +32,223 @@ class _SignUpScreenState extends State<SignUpScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<SignUpBloc, SignUpState>(
-      listener: (context, state) {
-        if (state is SignUpSuccess) {
-          setState(() {
-            signUpRequired = false;
-          });
-          // Navigator.pop(context);
-        } else if (state is SignUpProcess) {
-          setState(() {
-            signUpRequired = true;
-          });
-        } else if (state is SignUpFailure) {
-          return;
-        }
-      },
-      child: Form(
-        key: _formKey,
-        child: Center(
-          child: Column(
-            children: [
-              const SizedBox(height: 20),
-              SizedBox(
-                width: MediaQuery.of(context).size.width * 0.9,
-                child: MyTextField(
-                  controller: emailController,
-                  hintText: 'Email',
-                  obscureText: false,
-                  keyboardType: TextInputType.emailAddress,
-                  prefixIcon: const Icon(CupertinoIcons.mail_solid),
-                  validator: (val) {
-                    if (val!.isEmpty) {
-                      return 'Merci de remplir ce champ';
-                    } else if (!RegExp(
-                      r'^[\w-\.]+@([\w-]+.)+[\w-]{2,4}$',
-                    ).hasMatch(val)) {
-                      return 'Merci de saisir un email valide';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: MediaQuery.of(context).size.width * 0.9,
-                child: MyTextField(
-                  controller: passwordController,
-                  hintText: 'Mot de passe',
-                  obscureText: obscurePassword,
-                  keyboardType: TextInputType.visiblePassword,
-                  prefixIcon: const Icon(CupertinoIcons.lock_fill),
-                  onChanged: (val) {
-                    if (val!.contains(RegExp(r'[A-Z]'))) {
-                      setState(() {
-                        containsUpperCase = true;
-                      });
-                    } else {
-                      setState(() {
-                        containsUpperCase = false;
-                      });
-                    }
-                    if (val.contains(RegExp(r'[a-z]'))) {
-                      setState(() {
-                        containsLowerCase = true;
-                      });
-                    } else {
-                      setState(() {
-                        containsLowerCase = false;
-                      });
-                    }
-                    if (val.contains(RegExp(r'[0-9]'))) {
-                      setState(() {
-                        containsNumber = true;
-                      });
-                    } else {
-                      setState(() {
-                        containsNumber = false;
-                      });
-                    }
-                    if (val.contains(
-                      RegExp(r'^(?=.*?[!@#$&*~`)\%\-(_+=;:,.<>/?"[{\]}\|^])'),
-                    )) {
-                      setState(() {
-                        containsSpecialChar = true;
-                      });
-                    } else {
-                      setState(() {
-                        containsSpecialChar = false;
-                      });
-                    }
-                    if (val.length >= 8) {
-                      setState(() {
-                        contains8Length = true;
-                      });
-                    } else {
-                      setState(() {
-                        contains8Length = false;
-                      });
-                    }
-                    return null;
-                  },
-                  suffixIcon: IconButton(
-                    onPressed: () {
-                      setState(() {
-                        obscurePassword = !obscurePassword;
-                        if (obscurePassword) {
-                          iconPassword = CupertinoIcons.eye_fill;
-                        } else {
-                          iconPassword = CupertinoIcons.eye_slash_fill;
-                        }
-                      });
+    return DefaultTextStyle(
+      style: GoogleFonts.poppins(),
+      child: BlocListener<SignUpBloc, SignUpState>(
+        listener: (context, state) {
+          if (state is SignUpSuccess) {
+            setState(() => signUpRequired = false);
+          } else if (state is SignUpProcess) {
+            setState(() => signUpRequired = true);
+          }
+        },
+        child: Form(
+          key: _formKey,
+          child: Center(
+            child: Column(
+              children: [
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.9,
+                  child: MyTextField(
+                    controller: emailController,
+                    hintText: 'Email',
+                    obscureText: false,
+                    keyboardType: TextInputType.emailAddress,
+                    prefixIcon: const Icon(CupertinoIcons.mail_solid),
+                    validator: (val) {
+                      if (val!.isEmpty) {
+                        return 'Merci de remplir ce champ';
+                      } else if (!RegExp(
+                              r'^[\w-\.]+@([\w-]+.)+[\w-]{2,4}$')
+                          .hasMatch(val)) {
+                        return 'Merci de saisir un email valide';
+                      }
+                      return null;
                     },
-                    icon: Icon(iconPassword),
                   ),
-                  validator: (val) {
-                    if (val!.isEmpty) {
-                      return 'Merci de remplir ce champ';
-                    } else if (!RegExp(
-                      r'^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[!@#\$&*~`)\%\-(_+=;:,.<>/?"[{\]}\|^]).{8,}$',
-                    ).hasMatch(val)) {
-                      return 'Merci de saisir un mot de passe valide';
-                    }
-                    return null;
-                  },
                 ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "⚈  1 majuscule",
-                        style: TextStyle(
-                          color:
-                              containsUpperCase
-                                  ? Colors.green
-                                  : Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      Text(
-                        "⚈  1 minuscule",
-                        style: TextStyle(
-                          color:
-                              containsLowerCase
-                                  ? Colors.green
-                                  : Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      Text(
-                        "⚈  1 numéro",
-                        style: TextStyle(
-                          color:
-                              containsNumber
-                                  ? Colors.green
-                                  : Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        "⚈  1 caractère spécial",
-                        style: TextStyle(
-                          color:
-                              containsSpecialChar
-                                  ? Colors.green
-                                  : Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                      Text(
-                        "⚈  8 caractères minimum",
-                        style: TextStyle(
-                          color:
-                              contains8Length
-                                  ? Colors.green
-                                  : Theme.of(context).colorScheme.onSurface,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: MediaQuery.of(context).size.width * 0.9,
-                child: MyTextField(
-                  controller: nameController,
-                  hintText: 'Nom',
-                  obscureText: false,
-                  keyboardType: TextInputType.name,
-                  prefixIcon: const Icon(CupertinoIcons.person_fill),
-                  validator: (val) {
-                    if (val!.isEmpty) {
-                      return 'Merci de remplir ce champ';
-                    } else if (val.length > 30) {
-                      return 'Nom trop long';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: MediaQuery.of(context).size.width * 0.9,
-                child: MyTextField(
-                  controller: ageController,
-                  hintText: 'Age',
-                  obscureText: false,
-                  keyboardType: TextInputType.name,
-                  prefixIcon: const Icon(CupertinoIcons.checkmark_seal_fill),
-                  validator: (val) {
-                    if (val!.isEmpty) {
-                      return 'Merci de remplir ce champ';
-                    } else if (val.length > 30) {
-                      return 'Age trop long';
-                    }
-                    return null;
-                  },
-                ),
-              ),
-              SizedBox(height: MediaQuery.of(context).size.height * 0.02),
-              !signUpRequired
-                  ? SizedBox(
-                    width: MediaQuery.of(context).size.width * 0.5,
-                    child: TextButton(
+                const SizedBox(height: 10),
+                // --- champ mot de passe ---
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.9,
+                  child: MyTextField(
+                    controller: passwordController,
+                    hintText: 'Mot de passe',
+                    obscureText: obscurePassword,
+                    keyboardType: TextInputType.visiblePassword,
+                    prefixIcon: const Icon(CupertinoIcons.lock_fill),
+                    onChanged: _handlePasswordChange,
+                    suffixIcon: IconButton(
                       onPressed: () {
-                        if (_formKey.currentState!.validate()) {
-                          MyUser myUser = MyUser.empty;
-                          myUser = myUser.copyWith(
-                            email: emailController.text,
-                            name: nameController.text,
-                            age: int.parse(ageController.text),
-                          );
-                          setState(() {
-                            context.read<SignUpBloc>().add(
-                              SignUpRequired(myUser, passwordController.text),
-                            );
-                          });
-                        }
+                        setState(() {
+                          obscurePassword = !obscurePassword;
+                          iconPassword = obscurePassword
+                              ? CupertinoIcons.eye_fill
+                              : CupertinoIcons.eye_slash_fill;
+                        });
                       },
-                      style: TextButton.styleFrom(
-                        elevation: 3.0,
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(60),
-                        ),
-                      ),
-                      child: const Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: 25,
-                          vertical: 5,
-                        ),
-                        child: Text(
-                          'S\'inscrire',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
+                      icon: Icon(iconPassword),
+                    ),
+                    validator: _passwordValidator,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                _PasswordRulesList(
+                  containsUpperCase: containsUpperCase,
+                  containsLowerCase: containsLowerCase,
+                  containsNumber: containsNumber,
+                  containsSpecialChar: containsSpecialChar,
+                  contains8Length: contains8Length,
+                ),
+                const SizedBox(height: 10),
+                // --- champ nom ---
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.9,
+                  child: MyTextField(
+                    controller: nameController,
+                    hintText: 'Nom',
+                    obscureText: false,
+                    keyboardType: TextInputType.name,
+                    prefixIcon: const Icon(CupertinoIcons.person_fill),
+                    validator: (val) {
+                      if (val!.isEmpty) return 'Merci de remplir ce champ';
+                      if (val.length > 30) return 'Nom trop long';
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                // --- champ âge ---
+                SizedBox(
+                  width: MediaQuery.of(context).size.width * 0.9,
+                  child: MyTextField(
+                    controller: ageController,
+                    hintText: 'Age',
+                    obscureText: false,
+                    keyboardType: TextInputType.number,
+                    prefixIcon: const Icon(CupertinoIcons.checkmark_seal_fill),
+                    validator: (val) {
+                      if (val!.isEmpty) return 'Merci de remplir ce champ';
+                      if (int.tryParse(val) == null) return 'Entrez un nombre';
+                      return null;
+                    },
+                  ),
+                ),
+                const SizedBox(height: 20),
+                // --- bouton ---
+                !signUpRequired
+                    ? SizedBox(
+                        width: MediaQuery.of(context).size.width * 0.5,
+                        child: ElevatedButton(
+                          onPressed: _submit,
+                          style: ElevatedButton.styleFrom(
+                            elevation: 1,                             // même ombre douce
+                            foregroundColor: Theme.of(context).primaryColor, // texte bleu foncé
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(60),
+                              side: BorderSide(color: Colors.grey.shade300), // fin liseré gris
+                            ),
+                            textStyle: const TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 16,
+                            ),
+                          ),
+                          child: const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 25, vertical: 5),
+                            child: Text("S'inscrire"), // ← garde même casse/style
                           ),
                         ),
-                      ),
-                    ),
-                  )
-                  : const CircularProgressIndicator(),
-            ],
+
+                      )
+                    : const CircularProgressIndicator(),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+
+  // ----------- helpers -----------
+  void _handlePasswordChange(String? val) {
+    final v = val ?? '';
+    setState(() {
+      containsUpperCase = RegExp(r'[A-Z]').hasMatch(v);
+      containsLowerCase = RegExp(r'[a-z]').hasMatch(v);
+      containsNumber = RegExp(r'[0-9]').hasMatch(v);
+      containsSpecialChar =
+          RegExp(r'[!@#\$&*~`\)\%\-(_+=;:,.<>/?"\[\{\]\}\|^]').hasMatch(v);
+      contains8Length = v.length >= 8;
+    });
+  }
+
+  String? _passwordValidator(String? val) {
+    if (val!.isEmpty) return 'Merci de remplir ce champ';
+    final regex = RegExp(
+        r'^(?=.*?[A-Z])(?=.*?[a-z])(?=.*?[0-9])(?=.*?[!@#\$&*~`\)\%\-(_+=;:,.<>/?"\[\{\]\}\|^]).{8,}$');
+    if (!regex.hasMatch(val)) {
+      return 'Merci de saisir un mot de passe valide';
+    }
+    return null;
+  }
+
+  void _submit() {
+    if (_formKey.currentState!.validate()) {
+      final myUser = MyUser.empty.copyWith(
+        email: emailController.text,
+        name: nameController.text,
+        age: int.parse(ageController.text),
+      );
+      context.read<SignUpBloc>().add(
+            SignUpRequired(myUser, passwordController.text),
+          );
+    }
+  }
+}
+
+/// petit widget pour la liste de règles
+class _PasswordRulesList extends StatelessWidget {
+  final bool containsUpperCase,
+      containsLowerCase,
+      containsNumber,
+      containsSpecialChar,
+      contains8Length;
+
+  const _PasswordRulesList({
+    required this.containsUpperCase,
+    required this.containsLowerCase,
+    required this.containsNumber,
+    required this.containsSpecialChar,
+    required this.contains8Length,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Color _c(bool ok) =>
+        ok ? Colors.green : Theme.of(context).colorScheme.onSurface;
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('⚈  1 majuscule', style: TextStyle(color: _c(containsUpperCase))),
+            Text('⚈  1 minuscule', style: TextStyle(color: _c(containsLowerCase))),
+            Text('⚈  1 numéro', style: TextStyle(color: _c(containsNumber))),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('⚈  1 caractère spécial',
+                style: TextStyle(color: _c(containsSpecialChar))),
+            Text('⚈  8 caractères minimum',
+                style: TextStyle(color: _c(contains8Length))),
+          ],
+        ),
+      ],
     );
   }
 }
